@@ -1,5 +1,5 @@
 // 앱 화면 파일을 저장해 두고, 네트워크가 되면 항상 최신 파일을 사용
-const CACHE = 'mock-invest-v4';
+const CACHE = 'mock-invest-v5';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

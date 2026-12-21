@@ -683,6 +683,12 @@ const LIMITED = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
 const GAP = LIMITED ? 10300 : 110;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let lastReq = 0, reqChain = Promise.resolve();
+// 웹소켓 연결도 같은 한도에 들어가서, 연결할 차례를 똑같이 기다려요
+function waitTurn() {
+  const run = reqChain.then(async () => { const wait = lastReq + GAP - Date.now(); if (wait > 0) await sleep(wait); lastReq = Date.now(); });
+  reqChain = run.catch(() => {});
+  return run;
+}
 function getJSON(url, { tries = 4, stale } = {}) {
   const run = reqChain.then(async () => {
     for (let i = 0; ; i++) {
@@ -738,8 +744,13 @@ function parseMsg(e) { try { return JSON.parse(typeof e.data === 'string' ? e.da
 let ws, wsRetry = 0;
 const subMsg = () => JSON.stringify([{ ticket: 'mock-' + Date.now() }, { type: 'ticker', codes: markets.map(m => m.market) },
   { type: 'orderbook', codes: [selected] }, { type: 'trade', codes: [selected] }]);
-function connectWS() {
+let wsConnecting = false;
+async function connectWS() {
+  if (wsConnecting) return;
+  wsConnecting = true;
   if (ws) { const o = ws; ws = null; o.onclose = null; try { o.close(); } catch (_) {} }
+  await waitTurn();
+  wsConnecting = false;
   const so = new WebSocket(WS_URL); so.binaryType = 'arraybuffer'; ws = so;
   so.onopen = () => { wsRetry = 0; so.send(subMsg()); };
   so.onmessage = e => {
@@ -754,7 +765,7 @@ function connectWS() {
       liveCandle(d.trade_price, d.trade_volume, d.trade_timestamp);
     }
   };
-  so.onclose = () => { if (ws === so) setTimeout(() => { if (ws === so) connectWS(); }, Math.min(15000, 2000 * (++wsRetry))); };
+  so.onclose = () => { if (ws === so) setTimeout(() => { if (ws === so) connectWS(); }, Math.min(15000, 1000 * (++wsRetry))); };
   so.onerror = () => so.close();
 }
 function resubscribe() { if (ws && ws.readyState === 1) ws.send(subMsg()); }
