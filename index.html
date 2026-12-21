@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="모의투자">
+<title>거래소</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{--navy:#093687;--up:#c84a31;--down:#1261c4;--bg:#e9ecf1;--line:#e3e6eb;--line2:#f1f1f4;--text:#333;--sub:#666;--muted:#999;--askbg:#eef2fb;--bidbg:#fbf1ef}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{font-family:'Noto Sans KR',-apple-system,'Malgun Gothic',sans-serif;font-size:12px;color:var(--text);min-width:320px}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;font-size:inherit}
+input,textarea{font-family:inherit;font-size:inherit;color:inherit}
+small{font-size:11px}
+a{color:var(--navy)}
+.up{color:var(--up)}.down{color:var(--down)}.even{color:var(--text)}
+[hidden]{display:none!important}
+
+/* ===== header (PC) ===== */
+header{background:var(--navy);color:#fff;position:sticky;top:0;z-index:20}
+.hwrap{max-width:1400px;margin:0 auto;height:60px;display:flex;align-items:center;padding:0 10px;gap:44px}
+.dnav{display:flex;gap:30px}
+.dnav a{color:rgba(255,255,255,.65);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.dnav a.on{color:#fff;font-weight:700}
+.hright{margin-left:auto;display:flex;gap:18px;align-items:center;font-size:12px;white-space:nowrap}
+.hright .hs{color:rgba(255,255,255,.7)}
+.hright .hs b{color:#fff;font-size:14px;margin-left:4px}
+.hright .hs b.up{color:#ff9d8a}.hright .hs b.down{color:#9ec2ff}
+.mhead2,.bnav,.msub,.msum,.mcd{display:none}
+
+main{max-width:1400px;margin:10px auto;padding:0 10px}
+.card{background:#fff}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:10px;align-items:start}
+.left{display:flex;flex-direction:column;gap:10px;min-width:0}
+
+/* coin head */
+.chead{padding:12px 18px 14px}
+.chead .t{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.chead .t b{font-size:19px}
+.chead .t small{color:var(--muted);font-size:12px}
+.hstar{font-size:18px;color:#d8dbe0;margin-left:auto}
+.hstar.on{color:#f5b800}
+.chead .b{display:flex;justify-content:space-between;align-items:flex-end;padding-top:12px;gap:20px}
+.cprice{font-size:32px;font-weight:700;line-height:1.1}
+.cprice em{font-size:14px;font-style:normal;margin-left:3px;font-weight:500}
+.cchg{font-size:14px;margin-top:4px}
+.cchg label{color:var(--muted);font-size:12px;margin-right:6px}
+.cstats{display:grid;grid-template-columns:repeat(2,auto);gap:6px 28px;font-size:12px}
+.cstats div{display:flex;justify-content:space-between;gap:20px;border-bottom:1px solid var(--line2);padding-bottom:5px;min-width:190px}
+.cstats dt{color:var(--sub)}.cstats dd{font-weight:500}
+.myhold{margin-top:10px;background:#f6f8fb;padding:8px 12px;display:flex;gap:8px 22px;flex-wrap:wrap;font-size:12px}
+.myhold span{color:var(--sub)} .myhold b{margin-left:5px}
+.ci{flex:none;width:var(--s,20px);height:var(--s,20px);border-radius:50%;background:#dfe5f0;color:var(--navy);display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;position:relative;overflow:hidden;letter-spacing:-.3px}
+.ci img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
+
+/* chart */
+.ctool{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:0 8px;height:38px;gap:2px;overflow-x:auto;white-space:nowrap}
+.ctool button{padding:4px 9px;color:var(--sub);border-radius:2px;flex:none}
+.ctool button.on{color:var(--navy);font-weight:700;background:#eef2fb}
+.ctool .sep{width:1px;height:14px;background:var(--line);margin:0 6px;flex:none}
+#chart{height:420px;position:relative}
+
+.brow{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:10px;align-items:start}
+.ctitle{height:44px;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
+.ctitle small{margin-left:auto;font-weight:400;color:var(--muted)}
+
+/* orderbook */
+.obgrid{display:grid;grid-template-columns:1fr 1.05fr 1fr;grid-auto-rows:32px}
+.obc{border-bottom:1px solid #fff;display:flex;align-items:center;font-size:12px;position:relative;overflow:hidden}
+.obc.ask{background:var(--askbg)} .obc.bid{background:var(--bidbg)}
+.obc.sz{padding:0 8px}
+.obc.ask.sz{justify-content:flex-end}
+.obc .bar{position:absolute;top:6px;bottom:6px;opacity:.28}
+.obc.ask .bar{right:0;background:var(--down)}
+.obc.bid .bar{left:0;background:var(--up)}
+.obc.sz em{position:relative;font-style:normal}
+.obc.pr{justify-content:space-between;padding:0 10px;cursor:pointer;border-left:1px solid #fff;border-right:1px solid #fff}
+.obc.pr b{font-weight:700}
+.obc.pr small{color:inherit;opacity:.85}
+.obc.pr.cur{outline:1.5px solid #222;outline-offset:-2px}
+.obinfo{padding:10px 12px;font-size:11px;color:var(--sub);background:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:5px}
+.obinfo div{display:flex;justify-content:space-between;gap:4px}
+.obinfo b{color:var(--text);font-weight:500}
+.obtrades{background:#fff;font-size:11px;overflow:hidden;display:flex;flex-direction:column}
+.obtrades .h{display:flex;justify-content:space-between;padding:6px 10px;color:var(--muted);border-bottom:1px solid var(--line2)}
+.obtrades .r{display:flex;justify-content:space-between;padding:3px 10px}
+.obfoot{display:grid;grid-template-columns:1fr 1.05fr 1fr;height:36px;align-items:center;border-top:1px solid var(--line);font-size:12px}
+.obfoot div{padding:0 10px}.obfoot div:first-child{text-align:right}
+.obfoot .mid{text-align:center;color:var(--sub)}
+
+/* order panel */
+.otabs{display:flex;border-bottom:1px solid var(--line)}
+.otabs button{flex:1;height:46px;font-size:14px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.otabs button.on.bid{color:var(--up);border-color:var(--up)}
+.otabs button.on.ask{color:var(--down);border-color:var(--down)}
+.otabs button.on.mine{color:var(--navy);border-color:var(--navy)}
+.oform{padding:16px 16px 18px}
+.orow{display:flex;align-items:center;min-height:40px;margin-bottom:6px}
+.orow>label{width:92px;flex:none;color:var(--sub);font-size:12px}
+.orow>label small{color:var(--muted)}
+.radios{display:flex;gap:16px}
+.radios label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.avail{flex:1;text-align:right}.avail b{font-size:14px}
+.ibox{flex:1;min-width:0;display:flex;border:1px solid #d5d8de;height:38px}
+.ibox:focus-within{border-color:var(--navy)}
+.ibox input{flex:1;min-width:0;border:0;outline:0;text-align:right;padding:0 10px;font-size:14px;font-weight:500;background:#fff}
+.ibox input[readonly]{background:#f7f8fa;color:var(--sub)}
+.ibox button{width:36px;border-left:1px solid #d5d8de;font-size:16px;color:var(--sub);background:#fafbfc}
+.pbtns{flex:1;display:flex;gap:4px}
+.pbtns button{flex:1;height:28px;border:1px solid #d5d8de;font-size:11px;color:var(--sub)}
+.onote{font-size:11px;color:var(--muted);margin:10px 0 14px;line-height:1.6}
+.obtns{display:flex;gap:6px}
+.obtns button{height:44px;font-size:15px;font-weight:700;color:#fff}
+.obtns .reset{flex:1;background:#a7acb5}
+.obtns .go{flex:2.2}
+.obtns .go.bid{background:var(--up)}.obtns .go.ask{background:var(--down)}
+.omine{padding:0 0 10px;max-height:560px;overflow:auto}
+.sub-h{padding:10px 16px 6px;font-weight:700;font-size:12px;color:var(--sub);background:#f9fafc;border-bottom:1px solid var(--line)}
+.mi{padding:9px 16px;border-bottom:1px solid var(--line2);display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:11px}
+.mi .s{font-weight:700;font-size:12px}
+.mi .d{color:var(--muted)}
+.mi .cbtn{grid-row:1/3;grid-column:2;align-self:center;border:1px solid #d5d8de;padding:4px 10px;font-size:11px}
+.empty{padding:40px 10px;text-align:center;color:var(--muted)}
+
+.ttable{width:100%;border-collapse:collapse;font-size:12px}
+.ttable th{background:#f9fafc;color:var(--sub);font-weight:400;height:30px;border-bottom:1px solid var(--line);position:sticky;top:0}
+.ttable td{height:30px;border-bottom:1px solid var(--line2);text-align:right;padding:0 14px}
+.ttable td:first-child,.ttable th:first-child{text-align:left;padding-left:16px}
+.tscroll{max-height:330px;overflow:auto}
+
+/* market list */
+.mlist{display:flex;flex-direction:column;height:calc(100vh - 80px);position:sticky;top:70px;min-height:500px}
+.msearch{border-bottom:1px solid var(--line);display:flex;padding:0 14px;height:46px;align-items:center;gap:8px}
+.msearch input{flex:1;border:0;outline:0;font-size:13px;min-width:0;background:transparent}
+.msearch svg{flex:none}
+.mtabs{display:flex;border-bottom:1px solid var(--line)}
+.mtabs button{flex:1;height:44px;font-size:13px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.mtabs button.on{color:var(--navy);border-color:var(--navy)}
+.mgrid{display:grid;grid-template-columns:26px minmax(0,1fr) 96px 72px 82px;align-items:center}
+.mhead{background:#f9fafc;height:30px;color:var(--sub);font-size:11px;border-bottom:1px solid var(--line)}
+.mhead span{cursor:pointer;user-select:none;padding-right:8px;text-align:right;white-space:nowrap}
+.mhead span:nth-child(2){text-align:left}
+.mhead span.on{color:var(--navy);font-weight:700}
+.mhead i{font-style:normal;font-size:9px;color:#b4b9c2;margin-left:2px}
+.mhead span.on i{color:var(--navy)}
+.mbody{overflow-y:auto;flex:1}
+.mrow{height:46px;border-bottom:1px solid var(--line2);cursor:pointer}
+.mrow:hover,.mrow.sel{background:#f4f5f8}
+.star{color:#d8dbe0;font-size:13px;height:100%}
+.star.on{color:#f5b800}
+.nm{overflow:hidden;line-height:1.35;display:flex;align-items:center;gap:7px}
+.nm>div{min-width:0}
+.nm b{display:block;font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{color:var(--muted);font-size:10px}
+.warn{display:inline-block;font-style:normal;font-size:9px;background:#e8730c;color:#fff;border-radius:2px;padding:0 3px;margin-left:3px;vertical-align:1px}
+.mrow .r{text-align:right;padding-right:8px;line-height:1.35}
+.mrow .r small{display:block;font-size:10px}
+.mrow .r.acc{color:var(--text);font-size:11px}
+.mrow .r.acc small{display:inline;color:var(--text)}
+.pv{padding:1px 2px;font-weight:700}
+.pv.fu{outline:1px solid var(--up)}.pv.fd{outline:1px solid var(--down)}
+
+/* invest */
+.itabs{display:flex;padding:0 10px;margin-bottom:10px}
+.itabs button{height:50px;padding:0 22px;font-size:15px;font-weight:700;color:var(--muted);border-bottom:3px solid transparent}
+.itabs button.on{color:var(--navy);border-color:var(--navy)}
+.isum{display:grid;grid-template-columns:1fr 300px;gap:10px;margin-bottom:10px}
+.ibox2{padding:22px 26px}
+.ibig{display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.ibig div span{display:block;color:var(--sub);font-size:13px;margin-bottom:4px}
+.ibig div b{font-size:24px}
+.ibig div b em{font-size:13px;font-style:normal;color:var(--sub);font-weight:400;margin-left:3px}
+.idet{display:grid;grid-template-columns:1fr 1fr;gap:10px 40px;font-size:13px}
+.idet div{display:flex;justify-content:space-between}
+.idet span{color:var(--sub)}
+.donut-wrap{padding:22px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.donut{width:150px;height:150px;border-radius:50%;position:relative}
+.donut::after{content:'';position:absolute;inset:32px;background:#fff;border-radius:50%}
+.legend{width:100%;font-size:12px;display:flex;flex-direction:column;gap:5px}
+.legend div{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;display:inline-block;border-radius:2px}
+.legend span{margin-left:auto;color:var(--sub)}
+.tcard{overflow-x:auto}
+.itable{width:100%;border-collapse:collapse;font-size:12px}
+.itable th{background:#f9fafc;color:var(--sub);font-weight:400;height:38px;border-bottom:1px solid var(--line);border-top:1px solid var(--line);text-align:right;padding:0 14px;white-space:nowrap}
+.itable td{height:52px;border-bottom:1px solid var(--line2);text-align:right;padding:0 14px;white-space:nowrap}
+.itable td:first-child,.itable th:first-child{text-align:left;padding-left:22px}
+.itable tr.click{cursor:pointer}.itable tr.click:hover td{background:#f8f9fb}
+.itable td b{display:block}
+.itable td small{color:var(--muted)}
+.icell{display:flex;align-items:center;gap:10px}
+.cbtn2{border:1px solid #d5d8de;padding:4px 10px;font-size:11px}
+
+/* 입출금 / 더보기 */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+.pcard{padding:20px 22px}
+.pcard h2{font-size:15px;margin-bottom:14px}
+.desc{color:var(--sub);font-size:12px;line-height:1.7;margin-bottom:12px}
+.bigbtn{width:100%;height:46px;background:var(--navy);color:#fff;font-weight:700;font-size:15px;margin-top:12px}
+.bigbtn.bid{background:var(--up)} .bigbtn.ask{background:var(--down)}
+.lbtn{display:inline-flex;align-items:center;justify-content:center;flex:1;height:38px;border:1px solid #d5d8de;font-size:12px;color:var(--text);cursor:pointer;background:#fff;padding:0 10px}
+.lbtn:hover{border-color:var(--navy);color:var(--navy)}
+.btnrow{display:flex;gap:6px;margin-bottom:6px}
+.sumbig{font-size:26px;font-weight:700;margin:2px 0 14px}
+.sumbig small{font-size:14px;font-weight:400;color:var(--sub);margin-left:3px}
+.sumrow{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px;gap:10px}
+.sumrow span{color:var(--sub)}
+.krwbox{display:flex;align-items:center;gap:12px;padding:4px 0 14px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.krwbox .ci{--s:36px;font-size:11px;background:var(--navy);color:#fff}
+.krwbox b{font-size:22px}
+.rtabs{display:flex;border:1px solid #d5d8de;margin-bottom:14px}
+.rtabs button{flex:1;height:38px;font-size:14px;color:var(--sub)}
+.rtabs button.on{background:var(--navy);color:#fff;font-weight:700}
+.rtabs.tr button.on.dep{background:var(--up)} .rtabs.tr button.on.wd{background:var(--down)}
+.kv2{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.kv2 label{width:72px;flex:none;color:var(--sub)}
+.kv2 input{flex:1;min-width:0;height:40px;border:1px solid #d5d8de;padding:0 10px;font-size:15px;text-align:right;background:#fff;border-radius:0;-webkit-appearance:none}
+.presets{display:flex;gap:5px;margin-bottom:6px}
+.presets button{flex:1;border:1px solid #d5d8de;height:32px;font-size:12px;background:#fff}
+.trinfo{font-size:12px;color:var(--sub);text-align:right}
+.trrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.trrow small{display:block;color:var(--muted)}
+.sub-h2{margin-top:20px;font-weight:700;color:var(--sub);font-size:12px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.scrows{border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.scr{display:grid;grid-template-columns:76px 1fr 1.3fr 28px;gap:6px;align-items:center;margin-bottom:6px}
+.scr input{height:34px;border:1px solid #d5d8de;padding:0 8px;font-size:13px;min-width:0;border-radius:0}
+.scr input.sym{text-transform:uppercase}
+.scr input.amt{text-align:right}
+.scr .nmk{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr .nmk.bad{color:var(--up)}
+.scr .del{color:var(--muted);font-size:14px;height:34px}
+.scadd{width:100%;height:34px;border:1px dashed #c5cad3;color:var(--sub);margin:2px 0 10px}
+.sctotal{display:flex;justify-content:space-between;font-weight:700;padding:8px 0;border-top:1px solid var(--line)}
+.scnote{font-size:11px;color:var(--muted);line-height:1.7}
+.phone{display:flex;gap:16px;align-items:center}
+.qr{width:148px;height:148px;flex:none;background:#f4f5f8;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center}
+.qr svg{width:100%;height:100%}
+.url{font-weight:700;word-break:break-all;margin:6px 0 10px;color:var(--navy);font-size:13px}
+.howto{margin-top:14px;padding-left:16px;color:var(--sub);font-size:12px;line-height:1.9}
+
+/* modal / toast */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;width:360px;max-width:92vw;max-height:90vh;display:flex;flex-direction:column}
+.modal h3{font-size:16px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.modal .mb{padding:16px 20px;font-size:13px;line-height:1.8;overflow:auto}
+.modal .mb .kv{display:flex;justify-content:space-between;gap:10px}
+.modal .mb .kv span{color:var(--sub)}
+.modal textarea{width:100%;height:150px;border:1px solid #d5d8de;padding:8px;font-size:12px;margin-top:8px}
+.modal .mf{display:flex}
+.modal .mf button{flex:1;height:48px;font-size:14px;font-weight:700}
+.modal .mf .cancel{background:#eef0f3;color:var(--sub)}
+.modal .mf .ok{background:var(--navy);color:#fff}
+.modal .mf .ok.bid{background:var(--up)}.modal .mf .ok.ask{background:var(--down)}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(20,24,35,.92);color:#fff;padding:12px 20px;border-radius:4px;font-size:13px;z-index:60;transition:opacity .3s;max-width:90vw;pointer-events:none}
+.banner{background:#fff4e5;color:#8a5300;padding:10px 16px;margin-bottom:10px;font-size:13px}
+
+@media (max-width:1180px) and (min-width:768px){
+  .ex{grid-template-columns:1fr}
+  .mlist{position:static;height:520px;order:-1}
+  .brow{grid-template-columns:1fr}
+  .isum{grid-template-columns:1fr}
+}
+
+/* ===== 모바일 (앱 화면) ===== */
+@media (max-width:767px){
+  html,body{background:#fff}
+  body{font-size:13px}
+  header{background:#fff;color:var(--text);padding-top:env(safe-area-inset-top)}
+  .hwrap{display:none}
+  .mhead2{display:flex;align-items:center;height:58px;padding:0 10px;position:relative}
+  .mtitle{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;max-width:66%}
+  .pill{background:var(--navy);color:#fff;border-radius:22px;padding:7px 18px;font-size:16px;font-weight:700}
+  .mcoin{font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+  .mcoin small{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+  .mback{font-size:30px;line-height:1;width:34px;height:40px;color:#222;visibility:hidden}
+  .mback.show{visibility:visible}
+  .mright{margin-left:auto;display:flex;align-items:center}
+  .mright button{width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:var(--navy)}
+  .mright .hstar{font-size:22px;margin:0;color:#c5cad3}
+  .mright .hstar.on{color:#f5b800}
+  main{margin:0;padding:0 0 calc(62px + env(safe-area-inset-bottom))}
+  .card{background:#fff}
+  .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--navy);height:calc(60px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);z-index:30}
+  .bnav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;color:rgba(255,255,255,.72);cursor:pointer}
+  .bnav a.on{color:#fff;font-weight:700}
+  .bnav svg{width:22px;height:22px}
+  .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+
+  /* 거래소 목록 */
+  .ex{display:block}
+  .ex:not(.m-coin) .left{display:none}
+  .ex.m-coin .mlist{display:none}
+  .mlist{position:static;height:auto;min-height:0;display:block}
+  .msearch{height:52px;border-bottom:2px solid var(--navy);padding:0 16px;gap:10px}
+  .msearch svg{order:-1;width:22px;height:22px}
+  .msearch input{font-size:16px;color:var(--navy)}
+  .msearch input::placeholder{color:var(--navy);opacity:.9}
+  .msum{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;background:#f4f5f8;padding:12px 16px;font-size:13px}
+  .msum div{display:flex;justify-content:space-between;gap:8px}
+  .msum span{color:var(--sub)}
+  .msum b{font-weight:400;font-size:14px}
+  .mtabs{border:0;padding:12px 14px 10px;border-bottom:1px solid var(--line)}
+  .mtabs button{flex:none;height:38px;padding:0 16px;border:1px solid #d5d8de;margin-left:-1px;font-weight:500;font-size:15px;color:var(--sub)}
+  .mtabs button:first-child{border-radius:4px 0 0 4px;margin-left:0}
+  .mtabs button:last-child{border-radius:0 4px 4px 0}
+  .mtabs button.on{border:2px solid var(--navy);color:var(--navy);position:relative;z-index:1}
+  .mgrid{grid-template-columns:30px minmax(0,1fr) 84px 72px 86px}
+  .mhead{background:#fff;height:40px;font-size:13px;border-bottom:1px solid var(--line)}
+  .mhead span:first-child{display:none}
+  .mhead span[data-sort=name]{grid-column:1/3;padding-left:46px}
+  .mbody{overflow:visible}
+  .mrow{height:62px;border-bottom:1px solid var(--line)}
+  .mrow:hover,.mrow.sel{background:#fff}
+  .mrow:active{background:#f4f5f8}
+  .mrow .star,.mrow .ci{display:none}
+  .mcd{display:block;margin-left:12px}
+  .nm b{font-size:15px;font-weight:500}
+  .nm small{font-size:12px}
+  .mrow .r{padding-right:6px}
+  .mrow .r .pv{font-size:15px;font-weight:500}
+  .mrow .r.rt{font-size:14px}
+  .mrow .r small{font-size:12px}
+  .mrow .r.acc{font-size:13px;padding-right:12px}
+  .mrow .r.acc small{font-size:12px}
+  .pv.fu,.pv.fd{outline-width:1px}
+
+  /* 코인정보 */
+  .left{gap:0}
+  .chead{padding:6px 16px 12px}
+  .chead .t{display:none}
+  .chead .b{padding-top:6px;align-items:flex-start}
+  .cprice{font-size:26px}
+  .cprice em{display:none}
+  .cchg{font-size:13px}
+  .cchg label{display:none}
+  .cstats{grid-template-columns:1fr;gap:3px;font-size:12px}
+  .cstats div{min-width:120px;border:0;padding:0;gap:12px}
+  .cstats div:nth-child(even){display:none}
+  .myhold{font-size:12px;margin-top:8px}
+  .msub{display:flex;position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:10;background:#fff;border-bottom:1px solid var(--line)}
+  .msub button{flex:1;height:44px;font-size:15px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+  .msub button.on{color:var(--navy);font-weight:700;border-color:var(--navy)}
+  .ex [data-mc]{display:none}
+  .ex[data-mt="chart"] [data-mc="chart"],.ex[data-mt="ob"] [data-mc="ob"],.ex[data-mt="order"] [data-mc="order"],.ex[data-mt="trades"] [data-mc="trades"]{display:block}
+  .brow{display:block}
+  .ctitle{display:none}
+  #chart{height:calc(100vh - 330px);min-height:300px}
+  .obgrid,.obfoot{grid-template-columns:1fr 1.25fr 1fr}
+  .obgrid{grid-auto-rows:38px}
+  .obc{font-size:12px}
+  .obc.pr{padding:0 6px;flex-direction:column;justify-content:center;align-items:flex-end;gap:0;line-height:1.2}
+  .obc.pr small{font-size:10px}
+  .obinfo{font-size:10px;padding:6px}
+  .obinfo div{flex-direction:column;gap:0}
+  .obtrades .h,.obtrades .r{padding:3px 6px}
+  .oform{padding:14px 14px 18px}
+  .orow>label{width:74px}
+  .ibox{height:42px}
+  .ibox input{font-size:16px}
+  .pbtns button{height:32px;font-size:12px}
+  .omine{max-height:none}
+  .tscroll{max-height:none}
+
+  /* 투자내역 */
+  .itabs{padding:0;margin:0;border-bottom:1px solid var(--line)}
+  .itabs button{flex:1;padding:0;font-size:15px;height:46px}
+  .isum{grid-template-columns:1fr;gap:0;margin:0}
+  .ibox2{padding:16px}
+  .ibig{gap:6px 14px;padding-bottom:14px;margin-bottom:12px}
+  .ibig div b{font-size:19px}
+  .ibig div span{font-size:12px}
+  .idet{grid-template-columns:1fr;gap:8px;font-size:13px}
+  .donut-wrap{flex-direction:row;padding:14px 16px;border-top:8px solid #f4f5f8;border-bottom:8px solid #f4f5f8}
+  .donut{width:110px;height:110px;flex:none}
+  .donut::after{inset:24px}
+  .itable th,.itable td{padding:0 8px}
+  .itable td:first-child,.itable th:first-child{padding-left:14px}
+  .hide-m{display:none}
+
+  /* 입출금 / 더보기 */
+  .pgrid{grid-template-columns:1fr;gap:0}
+  .pcard{padding:18px 16px;border-bottom:8px solid #f4f5f8}
+  .kv2 input,.scr input{font-size:16px}
+  .phone{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <nav class="dnav">
+      <a data-view="ex" class="on">거래소</a>
+      <a data-view="invest">투자내역</a>
+      <a data-view="transfer">입출금</a>
+      <a data-view="more">내 정보</a>
+    </nav>
+    <div class="hright">
+      <div class="hs">총 보유자산<b id="hTotal">-</b></div>
+      <div class="hs">총 수익률<b id="hRate">-</b></div>
+    </div>
+  </div>
+  <div class="mhead2">
+    <button class="mback" id="mback" aria-label="뒤로">‹</button>
+    <div class="mtitle" id="mtitle"><span class="pill">거래소</span></div>
+    <div class="mright" id="mright"></div>
+  </div>
+</header>
+
+<main>
+  <div id="banner" class="banner" hidden></div>
+
+  <!-- 거래소 -->
+  <section id="vEx" class="ex" data-mt="order">
+    <div class="left">
+      <div class="card chead" id="chead"><div class="empty">시세를 불러오는 중…</div></div>
+      <div class="msub" id="msub">
+        <button data-mt="order" class="on">주문</button><button data-mt="ob">호가</button><button data-mt="chart">차트</button><button data-mt="trades">시세</button>
+      </div>
+
+      <div class="card" data-mc="chart">
+        <div class="ctool" id="ctool">
+          <button data-iv="1" class="on">1분</button><button data-iv="3">3분</button><button data-iv="5">5분</button>
+          <button data-iv="15">15분</button><button data-iv="30">30분</button><button data-iv="60">1시간</button><button data-iv="240">4시간</button>
+          <span class="sep"></span>
+          <button data-iv="D">일</button><button data-iv="W">주</button><button data-iv="M">월</button>
+        </div>
+        <div id="chart"></div>
+      </div>
+
+      <div class="brow">
+        <div class="card" data-mc="ob">
+          <div class="ctitle">호가 <small>가격 클릭 시 주문가격 입력</small></div>
+          <div id="ob"><div class="empty">호가를 불러오는 중…</div></div>
+        </div>
+
+        <div class="card" data-mc="order">
+          <div class="otabs" id="otabs">
+            <button data-pt="bid" class="bid on">매수</button>
+            <button data-pt="ask" class="ask">매도</button>
+            <button data-pt="mine" class="mine">거래내역</button>
+          </div>
+          <div class="oform" id="oform">
+            <div class="orow"><label>주문유형</label>
+              <div class="radios">
+                <label><input type="radio" name="ot" value="limit" checked> 지정가</label>
+                <label><input type="radio" name="ot" value="market"> 시장가</label>
+              </div>
+            </div>
+            <div class="orow"><label>주문가능</label><div class="avail"><b id="avail">0</b> <span id="availUnit">KRW</span></div></div>
+            <div class="orow" id="rowPrice"><label id="lblPrice">매수가격 <small>(KRW)</small></label>
+              <div class="ibox"><input id="inPrice" inputmode="decimal" autocomplete="off"><button data-step="-1">−</button><button data-step="1">+</button></div></div>
+            <div class="orow" id="rowQty"><label>주문수량 <small id="qtyUnit">(BTC)</small></label>
+              <div class="ibox"><input id="inQty" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>
+            <div class="orow"><label></label>
+              <div class="pbtns"><button data-pct="0.1">10%</button><button data-pct="0.25">25%</button><button data-pct="0.5">50%</button><button data-pct="1">최대</button></div></div>
+            <div class="orow" id="rowTotal"><label id="lblTotal">주문총액 <small>(KRW)</small></label>
+              <div class="ibox"><input id="inTotal" inputmode="decimal" autocomplete="off" placeholder="0"></div></div>
+            <div class="onote">· 최소주문금액: 5,000 KRW &nbsp;· 수수료(부가세 포함): 0.05%<br>· 지정가 주문은 실시간 체결가가 주문가격에 도달하면 체결됩니다.</div>
+            <div class="obtns"><button class="reset" id="btnFormReset">초기화</button><button class="go bid" id="btnOrder">매수</button></div>
+          </div>
+          <div class="omine" id="omine" hidden></div>
+        </div>
+      </div>
+
+      <div class="card" data-mc="trades">
+        <div class="ctitle">체결 <small>실시간</small></div>
+        <div class="tscroll"><table class="ttable"><thead><tr><th>체결시간</th><th>체결가격</th><th>체결량</th><th>체결금액</th></tr></thead><tbody id="trades"></tbody></table></div>
+      </div>
+    </div>
+
+    <aside class="card mlist">
+      <div class="msearch">
+        <input id="search" placeholder="코인명/심볼 검색" autocomplete="off">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#093687" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      </div>
+      <div class="msum" id="msum"></div>
+      <div class="mtabs" id="mtabs">
+        <button data-lt="krw" class="on">KRW</button><button data-lt="hold">보유</button><button data-lt="fav">관심</button>
+      </div>
+      <div class="mgrid mhead" id="mhead">
+        <span></span><span data-sort="name">한글명<i>⇅</i></span><span data-sort="price">현재가<i>⇅</i></span><span data-sort="rate">전일대비<i>⇅</i></span><span data-sort="acc" class="on">거래대금<i>↓</i></span>
+      </div>
+      <div class="mbody" id="mbody"><div class="empty">마켓 목록을 불러오는 중…</div></div>
+    </aside>
+  </section>
+
+  <!-- 투자내역 -->
+  <section id="vInvest" hidden>
+    <div class="card itabs" id="itabs">
+      <button data-it="hold" class="on">보유자산</button><button data-it="hist">거래내역</button><button data-it="open">미체결</button>
+    </div>
+    <div id="investBody"></div>
+  </section>
+
+  <!-- 입출금 -->
+  <section id="vTransfer" hidden>
+    <div class="pgrid">
+      <div class="card pcard">
+        <h2>원화 입출금</h2>
+        <div class="krwbox"><span class="ci">KRW</span><div><small style="color:var(--sub)">보유 원화</small><br><b id="trKrw">0</b> KRW</div></div>
+        <div class="rtabs tr" id="trTabs"><button data-tr="dep" class="dep on">입금</button><button data-tr="wd" class="wd">출금</button></div>
+        <div class="kv2"><label id="trLbl">입금액</label><input id="trAmt" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+        <div class="presets" id="trPresets"><button data-add="1000000">+100만</button><button data-add="10000000">+1,000만</button><button data-add="100000000">+1억</button><button data-add="1000000000">+10억</button></div>
+        <div class="trinfo" id="trInfo"></div>
+        <button class="bigbtn bid" id="trGo">입금하기</button>
+        <p class="desc" style="margin-top:12px">입금한 금액은 투자 원금에 더해지고, 출금한 금액은 원금에서 빠져서 수익률이 정확하게 계산돼요.</p>
+      </div>
+      <div class="card pcard">
+        <h2>입출금 내역</h2>
+        <div id="trList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 더보기 (내 정보) -->
+  <section id="vMore" hidden>
+    <div class="pgrid">
+      <div class="card pcard"><h2>내 계좌</h2><div id="meSum"></div></div>
+      <div class="card pcard"><h2>자산 초기화 · 새로 시작</h2><div id="meReset"></div></div>
+      <div class="card pcard">
+        <h2>휴대폰에서 보기</h2>
+        <div class="phone">
+          <div class="qr" id="qr">QR 준비 중</div>
+          <div>
+            <p class="desc" style="margin:0">휴대폰 카메라로 QR을 찍으면 열려요.<br>PC와 휴대폰이 <b>같은 와이파이</b>에 있어야 해요.</p>
+            <div class="url" id="appUrl"></div>
+            <div class="btnrow"><button class="lbtn" id="cpUrl">주소 복사</button><button class="lbtn" id="btnInstall" hidden>앱 설치</button></div>
+          </div>
+        </div>
+        <ul class="howto">
+          <li><b>아이폰</b>: Safari로 열고 공유 버튼(□↑) → <b>홈 화면에 추가</b></li>
+          <li><b>안드로이드</b>: Chrome으로 열고 ⋮ 메뉴 → <b>홈 화면에 추가</b> (또는 앱 설치)</li>
+          <li>기록은 기기마다 따로 저장돼요. PC 기록을 옮기려면 아래 백업을 쓰세요.</li>
+        </ul>
+      </div>
+      <div class="card pcard">
+        <h2>데이터 백업 · 복원</h2>
+        <p class="desc">보유 코인, 거래내역, 관심코인을 파일이나 코드로 저장해서 다른 기기(PC ↔ 휴대폰)로 옮길 수 있어요.</p>
+        <div class="btnrow"><button class="lbtn" id="bkFile">백업 파일 저장</button><button class="lbtn" id="bkCopy">백업 코드 복사</button></div>
+        <div class="btnrow"><label class="lbtn">백업 파일 불러오기<input type="file" id="bkLoad" accept=".json,application/json" hidden></label><button class="lbtn" id="bkPaste">백업 코드 붙여넣기</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bnav" id="bnav">
+  <a data-view="ex" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18"/><path d="M5 16l5-6 4 4 5-7"/><path d="M15 7h4v4"/></svg>거래소</a>
+  <a data-view="coin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 15v-3M12 15V9M15 15v-5"/></svg>코인정보</a>
+  <a data-view="invest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>투자내역</a>
+  <a data-view="transfer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>입출금</a>
+  <a data-view="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M17 14v6M14 17h6"/></svg>더보기</a>
+</nav>
+
+<script>
+'use strict';
+const API = 'https://api.upbit.com/v1';
+const WS_URL = 'wss://api.upbit.com/websocket/v1';
+const FEE = 0.0005, MIN_ORDER = 5000, DEFAULT_INIT = 10000000;
+const SKEY = 'mockcoin_state_v3', SCKEY = 'mockcoin_scenario_v2', FKEY = 'mockcoin_favs_v1', SELKEY = 'mockcoin_sel_v1';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const dec = new TextDecoder('utf-8');
+const mq = window.matchMedia('(max-width: 767px)');
+const isMobile = () => mq.matches;
+
+/* ---------- state ---------- */
+let markets = [], mmap = {}, tickers = {}, prevRendered = {};
+let selected = localStorage.getItem(SELKEY) || 'KRW-BTC';
+const freshStart = !localStorage.getItem(SKEY);
+let state = loadState();
+let favs = new Set(JSON.parse(localStorage.getItem(FKEY) || '[]'));
+let listTab = 'krw', sortKey = 'acc', sortDir = -1, query = '';
+let ob = null, trades = [];
+let side = 'bid', otype = 'limit', panelTab = 'bid';
+let view = 'ex', investTab = 'hold', trMode = 'dep';
+const dirty = { list: true, head: true, ob: true, trades: true, form: true, invest: true, mine: true, page: true };
+
+function defaultState(init = DEFAULT_INIT) {
+  return { initial: init, krw: init, krwLocked: 0, holdings: {}, orders: [], history: [], transfers: [], seq: 1, created: Date.now() };
+}
+function loadState() {
+  try { const s = JSON.parse(localStorage.getItem(SKEY)); if (s && typeof s.krw === 'number') { s.transfers = s.transfers || []; return s; } } catch (e) {}
+  return defaultState();
+}
+function save() {
+  localStorage.setItem(SKEY, JSON.stringify(state));
+  dirty.form = dirty.mine = dirty.invest = dirty.head = dirty.page = true;
+  if (listTab === 'hold') dirty.list = true;
+}
+
+/* ---------- format ---------- */
+function tickSize(p) {
+  if (p >= 2000000) return 1000; if (p >= 1000000) return 500; if (p >= 500000) return 100;
+  if (p >= 100000) return 50; if (p >= 10000) return 10; if (p >= 1000) return 5; if (p >= 100) return 1;
+  if (p >= 10) return 0.01; if (p >= 1) return 0.001; if (p >= 0.1) return 0.0001; if (p >= 0.01) return 0.00001;
+  if (p >= 0.001) return 0.000001; return 0.00000001;
+}
+const decOf = t => t >= 1 ? 0 : Math.round(-Math.log10(t));
+function fmtP(p, ref) {
+  if (p == null || isNaN(p)) return '-';
+  const d = decOf(tickSize(Math.abs(ref ?? p) || 1));
+  return p.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+const fmtK = n => Math.round(n).toLocaleString('ko-KR');
+const fmtQ = (q, d = 8) => (+q || 0).toLocaleString('ko-KR', { maximumFractionDigits: d });
+const fmtRate = r => (r > 0 ? '+' : '') + (r * 100).toFixed(2) + '%';
+const fmtAcc = a => a >= 1e6 ? Math.round(a / 1e6).toLocaleString('ko-KR') + '<small>백만</small>' : fmtK(a);
+const sgn = v => v > 0 ? 'up' : v < 0 ? 'down' : 'even';
+const clsT = t => t.change === 'RISE' ? 'up' : t.change === 'FALL' ? 'down' : 'even';
+const num = s => { const v = parseFloat(String(s).replace(/,/g, '')); return isFinite(v) ? v : 0; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sym = m => m.slice(4);
+const pad = n => String(n).padStart(2, '0');
+const TODAY = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function fmtTime(ts, withDate) {
+  const d = new Date(ts);
+  const t = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return withDate ? `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${t}` : t;
+}
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function chosung(s) { let r = ''; for (const ch of s) { const c = ch.charCodeAt(0) - 0xAC00; r += (c >= 0 && c < 11172) ? CHO[Math.floor(c / 588)] : ch; } return r; }
+const ICON_URL = s => `https://static.upbit.com/logos/${s}.png`;
+function coinIcon(m, size) {
+  const s = sym(m);
+  return `<span class="ci" style="--s:${size}px">${esc(s.slice(0, 4))}<img src="${ICON_URL(s)}" alt="" onerror="this.remove()"></span>`;
+}
+function miniCandle(t) {
+  const hi = Math.max(t.high, t.prev), lo = Math.min(t.low, t.prev), r = (hi - lo) || 1;
+  const y = v => 2 + (hi - v) / r * 36;
+  const c = t.price > t.open ? '#c84a31' : t.price < t.open ? '#1261c4' : '#555';
+  const top = y(Math.max(t.open, t.price)), bot = y(Math.min(t.open, t.price));
+  return `<svg class="mcd" width="12" height="40" viewBox="0 0 12 40"><rect width="12" height="40" fill="#eceef2"/><line x1="6" x2="6" y1="${y(t.high).toFixed(1)}" y2="${y(t.low).toFixed(1)}" stroke="${c}"/><rect x="1" y="${top.toFixed(1)}" width="10" height="${Math.max(1.2, bot - top).toFixed(1)}" fill="${c}"/></svg>`;
+}
+function normT(d) {
+  return { market: d.market || d.code, price: d.trade_price, rate: d.signed_change_rate, chg: d.signed_change_price, change: d.change,
+    acc: d.acc_trade_price_24h, vol: d.acc_trade_volume_24h, high: d.high_price, low: d.low_price, prev: d.prev_closing_price, open: d.opening_price };
+}
+
+/* ---------- UI helpers ---------- */
+let toastTimer;
+function toast(msg) {
+  let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.innerHTML = msg; el.style.opacity = 1; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.opacity = 0; }, 2600);
+}
+function modal({ title, body, ok = '확인', okClass = '', onOk, cancel = '취소' }) {
+  const m = document.createElement('div'); m.className = 'mask';
+  m.innerHTML = `<div class="modal"><h3>${title}</h3><div class="mb">${body}</div><div class="mf">${cancel ? `<button class="cancel">${cancel}</button>` : ''}<button class="ok ${okClass}">${ok}</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.addEventListener('click', e => { if (e.target === m) close(); });
+  m.querySelector('.cancel')?.addEventListener('click', close);
+  m.querySelector('.ok').addEventListener('click', () => { if (!onOk || onOk(m) !== false) close(); });
+  return m;
+}
+function copyText(t) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(() => toast('복사되었습니다.'), () => toast('복사하지 못했습니다.'));
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('복사되었습니다.'); } catch (e) { toast('복사하지 못했습니다.'); }
+  ta.remove();
+}
+
+/* ---------- data loading ---------- */
+async function getJSON(url) { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return r.json(); }
+
+async function loadMarkets() {
+  const all = await getJSON(API + '/market/all?isDetails=true');
+  markets = all.filter(m => m.market.startsWith('KRW-')).map(m => ({
+    market: m.market, ko: m.korean_name, en: m.english_name, cho: chosung(m.korean_name),
+    warn: m.market_warning === 'CAUTION' || !!(m.market_event && m.market_event.warning)
+  }));
+  markets.forEach(m => mmap[m.market] = m);
+  const codes = markets.map(m => m.market);
+  for (let i = 0; i < codes.length; i += 100) {
+    const arr = await getJSON(API + '/ticker?markets=' + codes.slice(i, i + 100).join(','));
+    arr.forEach(t => tickers[t.market] = normT(t));
+  }
+  dirty.list = true;
+}
+
+async function loadDetailRest() {
+  const m = selected;
+  try {
+    const [obs, tk] = await Promise.all([getJSON(API + '/orderbook?markets=' + m), getJSON(API + '/trades/ticks?market=' + m + '&count=50')]);
+    if (m !== selected) return;
+    if (!ob) ob = obs[0];
+    if (!trades.length) trades = tk.map(t => ({ price: t.trade_price, vol: t.trade_volume, ab: t.ask_bid, ts: t.timestamp }));
+    dirty.ob = dirty.trades = true;
+  } catch (e) {}
+}
+
+/* ---------- websockets ---------- */
+function parseMsg(e) { try { return JSON.parse(typeof e.data === 'string' ? e.data : dec.decode(e.data)); } catch (_) { return null; } }
+
+let tws;
+function connectTicker() {
+  const ws = new WebSocket(WS_URL); ws.binaryType = 'arraybuffer'; tws = ws;
+  ws.onopen = () => ws.send(JSON.stringify([{ ticket: 'mock-t-' + Date.now() }, { type: 'ticker', codes: markets.map(m => m.market) }]));
+  ws.onmessage = e => { const d = parseMsg(e); if (d && d.type === 'ticker') onTicker(d); };
+  ws.onclose = () => { if (tws === ws) setTimeout(connectTicker, 2000); };
+  ws.onerror = () => ws.close();
+}
+let dws;
+function connectDetail() {
+  if (dws) { const old = dws; dws = null; old.onclose = null; try { old.close(); } catch (_) {} }
+  const m = selected;
+  const ws = new WebSocket(WS_URL); ws.binaryType = 'arraybuffer'; dws = ws;
+  ws.onopen = () => ws.send(JSON.stringify([{ ticket: 'mock-d-' + Date.now() }, { type: 'orderbook', codes: [m] }, { type: 'trade', codes: [m] }]));
+  ws.onmessage = e => {
+    const d = parseMsg(e); if (!d || d.code !== selected) return;
+    if (d.type === 'orderbook') { ob = d; dirty.ob = true; }
+    else if (d.type === 'trade') {
+      trades.unshift({ price: d.trade_price, vol: d.trade_volume, ab: d.ask_bid, ts: d.trade_timestamp });
+      if (trades.length > 60) trades.length = 60;
+      dirty.trades = dirty.ob = true;
+      liveCandle(d.trade_price, d.trade_volume, d.trade_timestamp);
+    }
+  };
+  ws.onclose = () => { if (dws === ws) setTimeout(() => { if (dws === ws) connectDetail(); }, 2000); };
+  ws.onerror = () => ws.close();
+}
+setInterval(() => { [tws, dws].forEach(w => { if (w && w.readyState === 1) w.send('PING'); }); }, 60000);
+// 휴대폰에서 앱을 다시 열면 끊긴 연결을 바로 복구
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !markets.length) return;
+  if (!tws || tws.readyState > 1) connectTicker();
+  if (!dws || dws.readyState > 1) connectDetail();
+});
+
+function onTicker(d) {
+  const t = normT(d);
+  tickers[t.market] = t;
+  dirty.list = true;
+  if (t.market === selected) { dirty.head = true; dirty.ob = true; }
+  if (state.holdings[t.market]) dirty.invest = true;
+  checkOrders(t.market, t.price);
+}
+
+/* ---------- chart ---------- */
+let chart, candleSeries, volSeries, interval = '1', lastCandle = null, candleReq = 0;
+function initChart() {
+  chart = LightweightCharts.createChart($('#chart'), {
+    autoSize: true,
+    layout: { background: { color: '#ffffff' }, textColor: '#555', fontFamily: "'Noto Sans KR', sans-serif", fontSize: 11 },
+    grid: { vertLines: { color: '#f3f4f7' }, horzLines: { color: '#f3f4f7' } },
+    rightPriceScale: { borderColor: '#e3e6eb' },
+    timeScale: { borderColor: '#e3e6eb', timeVisible: true, secondsVisible: false, rightOffset: 4 },
+    crosshair: { mode: 0 },
+    localization: { locale: 'ko-KR', priceFormatter: p => fmtP(p, tickers[selected]?.price) }
+  });
+  candleSeries = chart.addCandlestickSeries({ upColor: '#c84a31', downColor: '#1261c4', borderUpColor: '#c84a31', borderDownColor: '#1261c4', wickUpColor: '#c84a31', wickDownColor: '#1261c4' });
+  candleSeries.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.24 } });
+  volSeries = chart.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol', lastValueVisible: false, priceLineVisible: false });
+  chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+}
+let rowCount = 0;
+function fitRecent() {
+  const show = isMobile() ? 60 : 120;
+  chart.timeScale().fitContent();
+  if (rowCount > show) chart.timeScale().setVisibleLogicalRange({ from: rowCount - show, to: rowCount + 3 });
+}
+const kstSec = s => Date.parse(s + 'Z') / 1000;
+const volColor = c => c.close >= c.open ? 'rgba(200,74,49,.45)' : 'rgba(18,97,196,.45)';
+async function loadCandles() {
+  const m = selected, iv = interval, req = ++candleReq;
+  const path = iv === 'D' ? '/candles/days' : iv === 'W' ? '/candles/weeks' : iv === 'M' ? '/candles/months' : '/candles/minutes/' + iv;
+  try {
+    const data = await getJSON(API + path + '?market=' + m + '&count=200');
+    if (req !== candleReq) return;
+    const rows = data.reverse().map(c => ({ time: kstSec(c.candle_date_time_kst), open: c.opening_price, high: c.high_price, low: c.low_price, close: c.trade_price, vol: c.candle_acc_trade_volume }));
+    const t = tickSize(tickers[m]?.price || rows.at(-1)?.close || 1);
+    candleSeries.applyOptions({ priceFormat: { type: 'price', precision: decOf(t), minMove: t } });
+    candleSeries.setData(rows.map(r => ({ time: r.time, open: r.open, high: r.high, low: r.low, close: r.close })));
+    volSeries.setData(rows.map(r => ({ time: r.time, value: r.vol, color: volColor(r) })));
+    lastCandle = rows.length ? { ...rows.at(-1) } : null;
+    rowCount = rows.length; fitRecent();
+  } catch (e) { toast('차트 데이터를 불러오지 못했습니다.'); }
+}
+function liveCandle(p, v, ts) {
+  if (!lastCandle) return;
+  let t;
+  if (/^\d+$/.test(interval)) { const s = +interval * 60; t = Math.floor(ts / 1000 / s) * s + 9 * 3600; }
+  else t = lastCandle.time;
+  if (t < lastCandle.time) return;
+  if (t > lastCandle.time) lastCandle = { time: t, open: p, high: p, low: p, close: p, vol: 0 };
+  lastCandle.high = Math.max(lastCandle.high, p); lastCandle.low = Math.min(lastCandle.low, p); lastCandle.close = p; lastCandle.vol += v;
+  const c = lastCandle;
+  candleSeries.update({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close });
+  volSeries.update({ time: c.time, value: c.vol, color: volColor(c) });
+}
+
+/* ---------- market list ---------- */
+function renderList() {
+  const q = query.trim().toLowerCase();
+  let arr = markets.filter(m => {
+    if (!tickers[m.market]) return false;
+    if (listTab === 'hold' && !state.holdings[m.market]) return false;
+    if (listTab === 'fav' && !favs.has(m.market)) return false;
+    if (!q) return true;
+    return m.ko.toLowerCase().includes(q) || m.en.toLowerCase().includes(q) || m.market.toLowerCase().includes(q) || m.cho.includes(q);
+  });
+  const key = { name: m => m.ko, price: m => tickers[m.market].price, rate: m => tickers[m.market].rate, acc: m => tickers[m.market].acc }[sortKey];
+  arr.sort((a, b) => { const x = key(a), y = key(b); return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+  const mob = isMobile();
+  let h = '', flashed = false;
+  for (const m of arr) {
+    const t = tickers[m.market], c = clsT(t), p = prevRendered[m.market];
+    let fl = '';
+    if (p !== undefined && p !== t.price) { fl = t.price > p ? ' fu' : ' fd'; flashed = true; }
+    prevRendered[m.market] = t.price;
+    const rateTxt = mob ? (t.rate * 100).toFixed(2) + '%' : fmtRate(t.rate);
+    h += `<div class="mgrid mrow${m.market === selected ? ' sel' : ''}" data-m="${m.market}">
+      <button class="star${favs.has(m.market) ? ' on' : ''}" data-star="${m.market}" title="관심코인">★</button>${mob ? miniCandle(t) : ''}
+      <div class="nm">${mob ? '' : coinIcon(m.market, 20)}<div><b>${esc(m.ko)}${m.warn ? '<i class="warn">주</i>' : ''}</b><small>${sym(m.market)}/KRW</small></div></div>
+      <div class="r ${c}"><span class="pv${fl}">${fmtP(t.price)}</span></div>
+      <div class="r rt ${c}">${rateTxt}<small>${fmtP(t.chg, t.price)}</small></div>
+      <div class="r acc">${fmtAcc(t.acc)}</div></div>`;
+  }
+  if (!h) h = `<div class="empty">${listTab === 'hold' ? '보유 중인 코인이 없습니다.' : listTab === 'fav' ? '관심코인이 없습니다. 코인정보에서 ★를 눌러 추가하세요.' : '검색 결과가 없습니다.'}</div>`;
+  $('#mbody').innerHTML = h;
+  if (flashed) setTimeout(() => { dirty.list = true; }, 450);
+}
+function renderMobileSum() {
+  const p = portfolio();
+  $('#msum').innerHTML = `<div><span>총 매수</span><b>${fmtK(p.buy)}</b></div><div><span>평가손익</span><b class="${sgn(p.pnl)}">${fmtK(p.pnl)}</b></div>
+    <div><span>총 평가</span><b>${fmtK(p.ev)}</b></div><div><span>수익률</span><b class="${sgn(p.rate)}">${fmtRate(p.rate)}</b></div>`;
+}
+
+/* ---------- coin head ---------- */
+function renderHead() {
+  const t = tickers[selected], m = mmap[selected]; if (!t || !m) return;
+  const c = clsT(t), h = state.holdings[selected];
+  let hold = '';
+  if (h) {
+    const ev = h.qty * t.price, buy = h.qty * h.avg, pnl = ev - buy;
+    hold = `<div class="myhold"><div><span>보유</span><b>${fmtQ(h.qty)} ${sym(selected)}</b></div><div><span>평균가</span><b>${fmtP(h.avg, t.price)}</b></div>
+      <div><span>평가금액</span><b>${fmtK(ev)}</b></div><div><span>평가손익</span><b class="${sgn(pnl)}">${fmtK(pnl)} (${fmtRate(buy ? pnl / buy : 0)})</b></div></div>`;
+  }
+  $('#chead').innerHTML = `
+    <div class="t">${coinIcon(selected, 28)}<b>${esc(m.ko)}</b><small>${sym(selected)}/KRW</small>${m.warn ? '<i class="warn">유의</i>' : ''}
+      <button class="hstar${favs.has(selected) ? ' on' : ''}" data-star="${selected}" title="관심코인">★</button></div>
+    <div class="b">
+      <div class="${c}">
+        <div class="cprice">${fmtP(t.price)}<em>KRW</em></div>
+        <div class="cchg"><label>전일대비</label>${fmtRate(t.rate)} &nbsp;${t.chg > 0 ? '▲' : t.chg < 0 ? '▼' : ''}${fmtP(Math.abs(t.chg), t.price)}</div>
+      </div>
+      <dl class="cstats">
+        <div><dt>고가</dt><dd class="up">${fmtP(t.high)}</dd></div><div><dt>거래량(24H)</dt><dd>${fmtQ(t.vol, 3)} <small>${sym(selected)}</small></dd></div>
+        <div><dt>저가</dt><dd class="down">${fmtP(t.low)}</dd></div><div><dt>거래대금(24H)</dt><dd>${fmtK(t.acc)} <small>KRW</small></dd></div>
+      </dl>
+    </div>${hold}`;
+  document.title = `${fmtP(t.price)} ${sym(selected)}/KRW`;
+  if (view === 'coin') renderMobileHeader();
+}
+
+/* ---------- orderbook ---------- */
+function renderOB() {
+  const t = tickers[selected];
+  if (!ob || !t) return;
+  const N = isMobile() ? 10 : 12;
+  const units = ob.orderbook_units.slice(0, N);
+  const max = Math.max(...units.map(u => Math.max(u.ask_size, u.bid_size)), 1e-12);
+  const prev = t.prev, cur = t.price;
+  const pc = p => sgn(p - prev);
+  const rv = p => fmtRate((p - prev) / prev);
+  let h = '<div class="obgrid">';
+  h += `<div class="obinfo" style="grid-column:3;grid-row:1/span ${units.length}">
+    <div><span>거래량</span><b>${fmtQ(t.vol, 3)}</b></div><div><span>거래대금</span><b>${Math.round(t.acc / 1e6).toLocaleString('ko-KR')} 백만</b></div>
+    <div><span>당일고가</span><b class="up">${fmtP(t.high)}</b></div><div><span>당일저가</span><b class="down">${fmtP(t.low)}</b></div>
+    <div><span>전일종가</span><b>${fmtP(prev)}</b></div><div><span>시가</span><b>${fmtP(t.open)}</b></div></div>`;
+  for (let i = units.length - 1; i >= 0; i--) {
+    const u = units[i];
+    h += `<div class="obc ask sz"><span class="bar" style="width:${(u.ask_size / max * 100).toFixed(1)}%"></span><em>${fmtQ(u.ask_size, 3)}</em></div>
+      <div class="obc ask pr ${pc(u.ask_price)}${u.ask_price === cur ? ' cur' : ''}" data-p="${u.ask_price}"><b>${fmtP(u.ask_price, cur)}</b><small>${rv(u.ask_price)}</small></div>`;
+  }
+  h += '</div><div class="obgrid">';
+  let tr = '<div class="h"><span>체결가</span><span>체결량</span></div>';
+  trades.slice(0, 14).forEach(x => { tr += `<div class="r"><span>${fmtP(x.price)}</span><span class="${x.ab === 'BID' ? 'up' : 'down'}">${fmtQ(x.vol, 4)}</span></div>`; });
+  h += `<div class="obtrades" style="grid-column:1;grid-row:1/span ${units.length}">${tr}</div>`;
+  for (const u of units) {
+    h += `<div class="obc bid pr ${pc(u.bid_price)}${u.bid_price === cur ? ' cur' : ''}" data-p="${u.bid_price}"><b>${fmtP(u.bid_price, cur)}</b><small>${rv(u.bid_price)}</small></div>
+      <div class="obc bid sz"><span class="bar" style="width:${(u.bid_size / max * 100).toFixed(1)}%"></span><em>${fmtQ(u.bid_size, 3)}</em></div>`;
+  }
+  h += `</div><div class="obfoot"><div class="down">${fmtQ(ob.total_ask_size, 3)}</div><div class="mid">수량(${sym(selected)})</div><div class="up">${fmtQ(ob.total_bid_size, 3)}</div></div>`;
+  $('#ob').innerHTML = h;
+}
+
+function renderTrades() {
+  $('#trades').innerHTML = trades.map(x => `<tr><td>${fmtTime(x.ts)}</td><td class="${x.ab === 'BID' ? 'up' : 'down'}">${fmtP(x.price)}</td><td class="${x.ab === 'BID' ? 'up' : 'down'}">${fmtQ(x.vol, 4)}</td><td>${fmtK(x.price * x.vol)}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="empty">체결 내역을 불러오는 중…</td></tr>';
+}
+
+/* ---------- order form ---------- */
+const inPrice = $('#inPrice'), inQty = $('#inQty'), inTotal = $('#inTotal');
+const availKrw = () => Math.max(0, state.krw - state.krwLocked);
+const availQty = m => { const h = state.holdings[m]; return h ? Math.max(0, h.qty - h.locked) : 0; };
+const curPrice = () => tickers[selected]?.price;
+
+function setPriceInput(p) { inPrice.value = fmtP(p); recalc('price'); }
+function recalc(from) {
+  const p = otype === 'limit' ? num(inPrice.value) : (curPrice() || 0);
+  if (from === 'total') {
+    if (otype === 'limit' && p > 0) { const q = num(inTotal.value) / p; inQty.value = q ? +q.toFixed(8) : ''; }
+  } else {
+    const q = num(inQty.value);
+    if (!(otype === 'market' && side === 'bid')) inTotal.value = q && p ? fmtK(q * p) : '';
+  }
+}
+function resetForm() {
+  inQty.value = ''; inTotal.value = '';
+  const p = curPrice(); inPrice.value = p ? fmtP(p) : '';
+  dirty.form = true;
+}
+function renderForm() {
+  const isBid = side === 'bid';
+  $('#avail').textContent = isBid ? fmtK(availKrw()) : fmtQ(availQty(selected));
+  $('#availUnit').textContent = isBid ? 'KRW' : sym(selected);
+  $('#qtyUnit').textContent = `(${sym(selected)})`;
+  $('#lblPrice').innerHTML = `${isBid ? '매수' : '매도'}가격 <small>(KRW)</small>`;
+  $('#rowPrice').hidden = otype === 'market';
+  $('#rowQty').hidden = otype === 'market' && isBid;
+  $('#lblTotal').innerHTML = otype === 'market' && !isBid ? '예상총액 <small>(KRW)</small>' : '주문총액 <small>(KRW)</small>';
+  inTotal.readOnly = otype === 'market' && !isBid;
+  const b = $('#btnOrder');
+  b.textContent = (otype === 'market' ? '시장가 ' : '') + (isBid ? '매수' : '매도');
+  b.className = 'go ' + side;
+  if (otype === 'market' && !isBid) recalc('qty');
+}
+function applyPct(pct) {
+  const p = otype === 'limit' ? num(inPrice.value) : curPrice();
+  if (!p) return;
+  if (side === 'bid') {
+    const amt = Math.floor(availKrw() * pct / (1 + FEE));
+    if (otype === 'market') inTotal.value = fmtK(amt);
+    else { inQty.value = +(amt / p).toFixed(8) || ''; recalc('qty'); }
+  } else {
+    const q = Math.floor(availQty(selected) * pct * 1e8) / 1e8;
+    inQty.value = q || ''; recalc('qty');
+  }
+}
+function stepPrice(dir) {
+  let p = num(inPrice.value) || curPrice() || 0;
+  const t = tickSize(dir < 0 && p > 0 ? p - 1e-12 : p);
+  p = Math.max(t, Math.round((p + t * dir) / t) * t);
+  inPrice.value = fmtP(+p.toFixed(decOf(t)), p); recalc('price');
+}
+
+function submitOrder() {
+  const m = selected, cur = curPrice();
+  if (!cur) return toast('시세 정보가 아직 없습니다.');
+  let price, qty, total;
+  if (otype === 'limit') { price = num(inPrice.value); qty = num(inQty.value); total = price * qty; }
+  else if (side === 'bid') { total = num(inTotal.value); price = cur; qty = total / cur; }
+  else { qty = num(inQty.value); price = cur; total = qty * cur; }
+  if (otype === 'limit' && price <= 0) return toast('주문가격을 입력하세요.');
+  if (!(qty > 0) || !(total > 0)) return toast('주문수량 또는 주문총액을 입력하세요.');
+  if (total < MIN_ORDER) return toast(`최소 주문금액은 ${fmtK(MIN_ORDER)} KRW 입니다.`);
+  qty = Math.floor(qty * 1e8) / 1e8;
+  if (side === 'bid' && total * (1 + FEE) > availKrw() + 1e-6) return toast('주문가능 금액이 부족합니다.');
+  if (side === 'ask' && qty > availQty(m) + 1e-12) return toast('주문가능 수량이 부족합니다.');
+  const sName = side === 'bid' ? '매수' : '매도';
+  modal({
+    title: `${sName} 주문 확인`, okClass: side, ok: `${sName} 확인`,
+    body: `<div class="kv"><span>주문코인</span><b>${esc(mmap[m].ko)} (${sym(m)}/KRW)</b></div>
+      <div class="kv"><span>주문유형</span><b>${otype === 'limit' ? '지정가' : '시장가'} ${sName}</b></div>
+      <div class="kv"><span>주문가격</span><b>${otype === 'limit' ? fmtP(price) + ' KRW' : '시장가(현재 ' + fmtP(cur) + ')'}</b></div>
+      <div class="kv"><span>주문수량</span><b>${fmtQ(qty)} ${sym(m)}</b></div>
+      <div class="kv"><span>주문총액</span><b>${fmtK(total)} KRW</b></div>
+      <div class="kv"><span>예상 수수료</span><b>${fmtK(total * FEE)} KRW</b></div>`,
+    onOk: () => placeOrder(m, side, otype, price, qty)
+  });
+}
+function placeOrder(m, sd, type, price, qty) {
+  const cur = tickers[m].price;
+  if (type === 'market') { execute(m, sd, cur, qty, 'market'); resetForm(); return; }
+  if ((sd === 'bid' && price >= cur) || (sd === 'ask' && price <= cur)) { execute(m, sd, cur, qty, 'limit'); resetForm(); return; }
+  const o = { id: state.seq++, market: m, side: sd, price, qty, ts: Date.now() };
+  if (sd === 'bid') { o.lock = price * qty * (1 + FEE); state.krwLocked += o.lock; }
+  else { state.holdings[m].locked = +(state.holdings[m].locked + qty).toFixed(8); }
+  state.orders.push(o); save(); resetForm();
+  toast(`지정가 ${sd === 'bid' ? '매수' : '매도'} 주문이 접수되었습니다. (${fmtP(price)} KRW)`);
+}
+function execute(m, sd, price, qty, type, fromOrder) {
+  const total = price * qty, fee = total * FEE;
+  let pnl = null;
+  if (sd === 'bid') {
+    state.krw -= total + fee;
+    const h = state.holdings[m] || (state.holdings[m] = { qty: 0, locked: 0, avg: 0 });
+    h.avg = (h.avg * h.qty + total) / (h.qty + qty); h.qty = +(h.qty + qty).toFixed(8);
+  } else {
+    const h = state.holdings[m];
+    state.krw += total - fee;
+    pnl = (price - h.avg) * qty - fee;
+    h.qty = +(h.qty - qty).toFixed(8);
+    if (h.qty < 1e-10 && h.locked < 1e-10) delete state.holdings[m];
+  }
+  if (Math.abs(state.krwLocked) < 1e-6) state.krwLocked = 0;
+  state.history.unshift({ id: state.seq++, ts: Date.now(), market: m, side: sd, type, price, qty, total, fee, pnl, orderTs: fromOrder?.ts });
+  if (state.history.length > 1000) state.history.length = 1000;
+  save();
+  toast(`<b>${sd === 'bid' ? '매수' : '매도'} 체결</b> · ${esc(mmap[m]?.ko || m)} ${fmtQ(qty)} @ ${fmtP(price)}${pnl != null ? ` · 실현손익 <span style="color:${pnl >= 0 ? '#ff9d8a' : '#9ec2ff'}">${fmtK(pnl)}</span>` : ''}`);
+}
+function checkOrders(m, price) {
+  if (!state.orders.length) return;
+  const fill = state.orders.filter(o => o.market === m && ((o.side === 'bid' && price <= o.price) || (o.side === 'ask' && price >= o.price)));
+  for (const o of fill) {
+    state.orders = state.orders.filter(x => x !== o);
+    if (o.side === 'bid') state.krwLocked -= o.lock; else { const h = state.holdings[m]; h.locked = Math.max(0, +(h.locked - o.qty).toFixed(8)); }
+    execute(m, o.side, o.price, o.qty, 'limit', o);
+  }
+}
+function cancelOrder(id) {
+  const o = state.orders.find(x => x.id === id); if (!o) return;
+  state.orders = state.orders.filter(x => x !== o);
+  if (o.side === 'bid') state.krwLocked = Math.max(0, state.krwLocked - o.lock);
+  else { const h = state.holdings[o.market]; if (h) { h.locked = Math.max(0, +(h.locked - o.qty).toFixed(8)); if (h.qty < 1e-10) delete state.holdings[o.market]; } }
+  save(); toast('주문이 취소되었습니다.');
+}
+function renderMine() {
+  const opens = state.orders.filter(o => o.market === selected);
+  const hist = state.history.filter(x => x.market === selected).slice(0, 40);
+  let h = `<div class="sub-h">미체결 (${opens.length})</div>`;
+  h += opens.length ? opens.map(o => `<div class="mi"><div class="s ${o.side === 'bid' ? 'up' : 'down'}">${o.side === 'bid' ? '매수' : '매도'} · ${fmtP(o.price)} KRW</div>
+      <button class="cbtn" data-cancel="${o.id}">취소</button><div class="d">${fmtQ(o.qty)} ${sym(o.market)} · ${fmtTime(o.ts, true)}</div></div>`).join('')
+    : '<div class="empty" style="padding:22px">미체결 주문이 없습니다.</div>';
+  h += `<div class="sub-h">체결 내역</div>`;
+  h += hist.length ? hist.map(x => `<div class="mi"><div class="s ${x.side === 'bid' ? 'up' : 'down'}">${x.type === 'init' ? '시작 ' : ''}${x.side === 'bid' ? '매수' : '매도'} · ${fmtP(x.price)} KRW</div>
+      <div style="grid-row:1/3;grid-column:2;text-align:right;align-self:center">${fmtK(x.total)} KRW${x.pnl != null ? `<br><span class="${sgn(x.pnl)}">${fmtK(x.pnl)}</span>` : ''}</div>
+      <div class="d">${fmtQ(x.qty)} ${sym(x.market)} · ${fmtTime(x.ts, true)}</div></div>`).join('')
+    : '<div class="empty" style="padding:22px">체결 내역이 없습니다.</div>';
+  $('#omine').innerHTML = h;
+}
+
+/* ---------- portfolio / 투자내역 ---------- */
+function portfolio() {
+  let buy = 0, ev = 0; const rows = [];
+  for (const [m, h] of Object.entries(state.holdings)) {
+    const cur = tickers[m]?.price ?? h.avg, b = h.avg * h.qty, e = cur * h.qty;
+    buy += b; ev += e; rows.push({ m, h, cur, b, e, pnl: e - b, rate: b ? (e - b) / b : 0 });
+  }
+  rows.sort((a, b) => b.e - a.e);
+  const total = state.krw + ev;
+  const realized = state.history.reduce((s, x) => s + (x.pnl || 0), 0);
+  return { buy, ev, rows, total, pnl: ev - buy, rate: buy ? (ev - buy) / buy : 0,
+    totalRate: state.initial > 0 ? (total - state.initial) / state.initial : 0, realized };
+}
+function renderHeaderSum() {
+  if (!markets.length) return;
+  const p = portfolio();
+  $('#hTotal').textContent = fmtK(p.total) + ' KRW';
+  const r = $('#hRate'); r.textContent = fmtRate(p.totalRate); r.className = sgn(p.totalRate);
+}
+const COLORS = ['#093687', '#c84a31', '#1f9e89', '#e8a000', '#7b4fc9', '#1261c4', '#d9547f', '#5c8a1e'];
+function renderInvest() {
+  const p = portfolio();
+  let h = '';
+  if (investTab === 'hold') {
+    const parts = [{ name: 'KRW', v: state.krw }, ...p.rows.map(r => ({ name: sym(r.m), v: r.e }))].filter(x => x.v > 0);
+    const top = parts.slice(0, 7), rest = parts.slice(7).reduce((s, x) => s + x.v, 0);
+    if (rest > 0) top.push({ name: '기타', v: rest });
+    let acc = 0; const grad = top.map((x, i) => { const a = acc / p.total * 360; acc += x.v; return `${COLORS[i % COLORS.length]} ${a}deg ${acc / p.total * 360}deg`; }).join(',');
+    h += `<div class="isum">
+      <div class="card ibox2">
+        <div class="ibig"><div><span>보유 KRW</span><b>${fmtK(state.krw)}<em>KRW</em></b></div><div><span>총 보유자산</span><b>${fmtK(p.total)}<em>KRW</em></b></div></div>
+        <div class="idet">
+          <div><span>총 매수</span><b>${fmtK(p.buy)} KRW</b></div><div><span>평가손익</span><b class="${sgn(p.pnl)}">${fmtK(p.pnl)} KRW</b></div>
+          <div><span>총 평가</span><b>${fmtK(p.ev)} KRW</b></div><div><span>평가수익률</span><b class="${sgn(p.rate)}">${fmtRate(p.rate)}</b></div>
+          <div><span>주문가능</span><b>${fmtK(availKrw())} KRW</b></div><div><span>실현손익(누적)</span><b class="${sgn(p.realized)}">${fmtK(p.realized)} KRW</b></div>
+          <div><span>투자 원금</span><b>${fmtK(state.initial)} KRW</b></div><div><span>총 수익률</span><b class="${sgn(p.totalRate)}">${fmtRate(p.totalRate)}</b></div>
+          ${state.scenario ? `<div><span>시작일</span><b>${state.scenario.date.replace(/-/g, '.')} (시가 매수)</b></div><div><span>경과일</span><b>${Math.floor((Date.now() - state.startTs) / 86400000)}일</b></div>` : ''}
+        </div>
+      </div>
+      <div class="card donut-wrap"><div class="donut" style="background:conic-gradient(${grad || '#eee 0deg 360deg'})"></div>
+        <div class="legend">${top.map((x, i) => `<div><i style="background:${COLORS[i % COLORS.length]}"></i>${x.name}<span>${(x.v / p.total * 100).toFixed(1)}%</span></div>`).join('')}</div></div>
+    </div>
+    <div class="card tcard"><table class="itable"><thead><tr><th>보유자산</th><th>보유수량</th><th>매수평균가</th><th class="hide-m">현재가</th><th class="hide-m">매수금액</th><th>평가금액</th><th>평가손익(%)</th></tr></thead><tbody>
+    ${p.rows.map(r => `<tr class="click" data-goto="${r.m}"><td><div class="icell">${coinIcon(r.m, 28)}<div><b>${esc(mmap[r.m]?.ko || r.m)}</b><small>${sym(r.m)}</small></div></div></td>
+      <td>${fmtQ(r.h.qty)}${r.h.locked > 0 ? `<br><small>주문중 ${fmtQ(r.h.locked)}</small>` : ''}</td>
+      <td>${fmtP(r.h.avg, r.cur)}</td><td class="hide-m ${clsT(tickers[r.m] || {})}">${fmtP(r.cur)}</td>
+      <td class="hide-m">${fmtK(r.b)}</td><td>${fmtK(r.e)}</td>
+      <td class="${sgn(r.pnl)}"><b>${fmtRate(r.rate)}</b>${fmtK(r.pnl)}</td></tr>`).join('')
+      || '<tr><td colspan="7" class="empty">보유 중인 코인이 없습니다.</td></tr>'}
+    </tbody></table></div>`;
+  } else if (investTab === 'hist') {
+    h += `<div class="card tcard"><table class="itable"><thead><tr><th>체결시간</th><th>코인</th><th>종류</th><th>거래수량</th><th>거래단가</th><th class="hide-m">거래금액</th><th class="hide-m">수수료</th><th>정산금액</th><th>실현손익</th></tr></thead><tbody>
+    ${state.history.slice(0, 300).map(x => `<tr><td>${fmtTime(x.ts, true)}</td><td><b>${esc(mmap[x.market]?.ko || x.market)}</b><small>${sym(x.market)}</small></td>
+      <td class="${x.side === 'bid' ? 'up' : 'down'}">${x.type === 'init' ? '시작 ' : x.type === 'market' ? '시장가 ' : '지정가 '}${x.side === 'bid' ? '매수' : '매도'}</td>
+      <td>${fmtQ(x.qty)}</td><td>${fmtP(x.price)}</td><td class="hide-m">${fmtK(x.total)}</td><td class="hide-m">${fmtK(x.fee)}</td>
+      <td>${fmtK(x.side === 'bid' ? x.total + x.fee : x.total - x.fee)}</td><td class="${x.pnl != null ? sgn(x.pnl) : ''}">${x.pnl != null ? fmtK(x.pnl) : '-'}</td></tr>`).join('')
+      || '<tr><td colspan="9" class="empty">거래 내역이 없습니다.</td></tr>'}</tbody></table></div>`;
+  } else {
+    h += `<div class="card tcard"><table class="itable"><thead><tr><th>주문시간</th><th>코인</th><th>종류</th><th>주문가격</th><th class="hide-m">현재가</th><th>주문수량</th><th class="hide-m">주문금액</th><th></th></tr></thead><tbody>
+    ${state.orders.slice().reverse().map(o => `<tr><td>${fmtTime(o.ts, true)}</td><td><b>${esc(mmap[o.market]?.ko || o.market)}</b><small>${sym(o.market)}</small></td>
+      <td class="${o.side === 'bid' ? 'up' : 'down'}">지정가 ${o.side === 'bid' ? '매수' : '매도'}</td><td>${fmtP(o.price)}</td><td class="hide-m">${fmtP(tickers[o.market]?.price)}</td>
+      <td>${fmtQ(o.qty)}</td><td class="hide-m">${fmtK(o.price * o.qty)}</td><td><button class="cbtn2" data-cancel="${o.id}">취소</button></td></tr>`).join('')
+      || '<tr><td colspan="8" class="empty">미체결 주문이 없습니다.</td></tr>'}</tbody></table></div>`;
+  }
+  $('#investBody').innerHTML = h;
+}
+
+/* ---------- 입출금 ---------- */
+function renderTransfer() {
+  $('#trKrw').textContent = fmtK(state.krw);
+  const dep = trMode === 'dep';
+  $('#trLbl').textContent = dep ? '입금액' : '출금액';
+  $('#trGo').textContent = dep ? '입금하기' : '출금하기';
+  $('#trGo').className = 'bigbtn ' + (dep ? 'bid' : 'ask');
+  $('#trInfo').innerHTML = dep ? '' : `출금 가능 <b>${fmtK(availKrw())}</b> KRW`;
+  $$('#trPresets [data-add]').forEach(b => { if (b.dataset.add === 'max') b.hidden = dep; });
+  const list = state.transfers || [];
+  $('#trList').innerHTML = list.length ? list.slice(0, 100).map(x => `<div class="trrow"><div><b class="${x.type === 'dep' ? 'up' : 'down'}">${x.type === 'dep' ? '입금' : '출금'}</b><small>${fmtTime(x.ts, true)}</small></div><b>${x.type === 'dep' ? '+' : '-'}${fmtK(x.amount)} KRW</b></div>`).join('')
+    : '<div class="empty" style="padding:24px">입출금 내역이 없습니다.</div>';
+}
+function doTransfer() {
+  const a = Math.floor(num($('#trAmt').value)), dep = trMode === 'dep';
+  if (a <= 0) return toast('금액을 입력하세요.');
+  if (!dep && a > availKrw()) return toast('출금 가능 금액을 초과했습니다.');
+  modal({
+    title: dep ? 'KRW 입금' : 'KRW 출금', ok: dep ? '입금' : '출금', okClass: dep ? 'bid' : 'ask',
+    body: `<div class="kv"><span>${dep ? '입금액' : '출금액'}</span><b>${fmtK(a)} KRW</b></div><div class="kv"><span>처리 후 보유 KRW</span><b>${fmtK(state.krw + (dep ? a : -a))} KRW</b></div><div class="kv"><span>처리 후 투자 원금</span><b>${fmtK(state.initial + (dep ? a : -a))} KRW</b></div>`,
+    onOk: () => {
+      state.krw += dep ? a : -a; state.initial += dep ? a : -a;
+      (state.transfers = state.transfers || []).unshift({ ts: Date.now(), type: trMode, amount: a });
+      save(); $('#trAmt').value = '';
+      toast(`${fmtK(a)} KRW ${dep ? '입금' : '출금'} 완료`);
+    }
+  });
+}
+
+/* ---------- 시작 포트폴리오 ---------- */
+const DEFAULT_SCENARIO = { date: '2025-01-01', krw: 1000000000, buys: [
+  ['XRP', 100000000], ['XLM', 100000000], ['BTC', 200000000], ['ETH', 100000000], ['DOGE', 100000000],
+  ['USDT', 100000000], ['SOL', 100000000], ['SUI', 100000000], ['HBAR', 100000000]] };
+const loadScenario = () => { try { return JSON.parse(localStorage.getItem(SCKEY)) || DEFAULT_SCENARIO; } catch (e) { return DEFAULT_SCENARIO; } };
+
+async function buildScenarioState(sc) {
+  const [y, mo, d] = sc.date.split('-').map(Number);
+  const to = new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10) + 'T00:00:00+09:00';
+  const ts = Date.parse(sc.date + 'T09:00:00+09:00');
+  const s = defaultState(0); let invested = 0;
+  for (const [symb, amt] of sc.buys) {
+    const m = 'KRW-' + symb.toUpperCase();
+    if (!mmap[m]) throw new Error(`${symb}: 업비트 원화마켓에 없는 코인입니다.`);
+    const arr = await getJSON(`${API}/candles/days?market=${m}&count=1&to=${encodeURIComponent(to)}`);
+    const c = arr[0];
+    if (!c || !c.candle_date_time_kst.startsWith(sc.date)) throw new Error(`${mmap[m].ko}(${symb}): ${sc.date} 시세가 없습니다. (상장 전일 수 있어요)`);
+    const price = c.opening_price, qty = Math.floor(amt / price * 1e8) / 1e8;
+    const h = s.holdings[m] || (s.holdings[m] = { qty: 0, locked: 0, avg: 0 });
+    h.avg = (h.avg * h.qty + price * qty) / (h.qty + qty); h.qty = +(h.qty + qty).toFixed(8);
+    s.history.push({ id: s.seq++, ts, market: m, side: 'bid', type: 'init', price, qty, total: price * qty, fee: 0, pnl: null });
+    invested += amt;
+    await new Promise(r => setTimeout(r, 130));
+  }
+  s.history.reverse();
+  s.krw = sc.krw; s.initial = sc.krw + invested; s.startTs = ts;
+  s.scenario = { date: sc.date, krw: sc.krw, buys: sc.buys };
+  return s;
+}
+async function startScenario(sc) {
+  toast(`${sc.date.replace(/-/g, '.')} 시세로 포트폴리오를 만드는 중…`);
+  try {
+    state = await buildScenarioState(sc);
+    localStorage.setItem(SCKEY, JSON.stringify(sc));
+    save(); resetForm(); dirty.list = true;
+    toast(`총 ${fmtK(state.initial)} KRW 포트폴리오로 시작합니다. (${sc.date.replace(/-/g, '.')} 시가 매수)`);
+    setView('invest');
+  } catch (e) { toast('포트폴리오를 만들지 못했습니다: ' + esc(e.message)); }
+}
+
+/* ---------- 더보기 (내 정보) ---------- */
+const scRowHtml = (sy = '', amt = '') => `<div class="scr"><input class="sym" placeholder="심볼" value="${esc(sy)}" autocomplete="off"><span class="nmk"></span><input class="amt" inputmode="numeric" placeholder="매수금액" value="${amt ? fmtK(amt) : ''}"><button class="del" title="삭제">✕</button></div>`;
+function buildMeReset() {
+  const sc = loadScenario();
+  $('#meReset').innerHTML = `<div class="rtabs" id="rsTabs"><button data-mode="pf" class="on">시작 포트폴리오</button><button data-mode="cash">현금만</button></div>
+    <div data-pane="pf">
+      <div class="kv2"><label>매수일</label><input type="date" id="scDate" value="${sc.date}" max="${TODAY()}"></div>
+      <div class="kv2"><label>보유 KRW</label><input id="scKrw" inputmode="numeric" value="${fmtK(sc.krw)}"></div>
+      <div class="scrows" id="scRows">${sc.buys.map(([a, b]) => scRowHtml(a, b)).join('')}</div>
+      <button class="scadd" id="scAdd">+ 코인 추가</button>
+      <div class="sctotal"><span>총 자산 (코인 매수금 + KRW)</span><span id="scTotal"></span></div>
+      <div class="scnote">· 매수일 오전 9시 시가로 수수료 없이 매수한 것으로 계산하고, 오늘 시세로 평가합니다.<br>· 보유 코인, 미체결 주문, 거래·입출금 내역이 모두 삭제됩니다.<br>· <a href="#" id="scDefault">기본값(2025.01.01 · 20억)으로 되돌리기</a></div>
+    </div>
+    <div data-pane="cash" hidden>
+      <p class="desc">코인 없이 아래 금액(현금)만으로 새로 시작합니다. 기존 기록은 모두 삭제됩니다.</p>
+      <div class="kv2"><label>시작 금액</label><input id="initIn" inputmode="numeric" value="${fmtK(state.initial > 0 ? state.initial : DEFAULT_INIT)}"></div>
+      <div class="presets"><button data-v="10000000">1,000만</button><button data-v="100000000">1억</button><button data-v="1000000000">10억</button><button data-v="2000000000">20억</button></div>
+    </div>
+    <button class="bigbtn" id="rsGo">이대로 새로 시작</button>`;
+  updScTotal();
+}
+function updScTotal() {
+  const root = $('#meReset'); if (!root.querySelector('#scKrw')) return;
+  let sum = num(root.querySelector('#scKrw').value);
+  root.querySelectorAll('.scr').forEach(r => {
+    const sy = r.querySelector('.sym').value.trim().toUpperCase(), k = r.querySelector('.nmk'), info = mmap['KRW-' + sy];
+    k.textContent = sy ? (info ? info.ko : '없는 심볼') : ''; k.classList.toggle('bad', !!sy && !info);
+    sum += num(r.querySelector('.amt').value);
+  });
+  root.querySelector('#scTotal').textContent = fmtK(sum) + ' KRW';
+}
+function doReset() {
+  const root = $('#meReset');
+  const mode = root.querySelector('#rsTabs .on').dataset.mode;
+  if (mode === 'cash') {
+    const v = Math.floor(num(root.querySelector('#initIn').value));
+    if (v < MIN_ORDER) return toast('5,000원 이상 입력하세요.');
+    return modal({ title: '새로 시작', ok: '새로 시작', body: `기존 기록을 모두 지우고 <b>${fmtK(v)} KRW</b> 현금으로 새로 시작할까요?`,
+      onOk: () => { state = defaultState(v); save(); resetForm(); dirty.list = true; buildMeReset(); toast(`${fmtK(v)} KRW로 초기화되었습니다.`); } });
+  }
+  const date = root.querySelector('#scDate').value;
+  if (!date || date > TODAY()) return toast('매수일을 확인하세요.');
+  const buys = [];
+  for (const r of root.querySelectorAll('.scr')) {
+    const sy = r.querySelector('.sym').value.trim().toUpperCase(), amt = Math.floor(num(r.querySelector('.amt').value));
+    if (!sy && !amt) continue;
+    if (!mmap['KRW-' + sy]) return toast(`'${esc(sy)}'는 원화마켓에 없는 심볼입니다.`);
+    if (amt < MIN_ORDER) return toast(`${esc(sy)} 매수금액을 확인하세요.`);
+    buys.push([sy, amt]);
+  }
+  const sc = { date, krw: Math.floor(num(root.querySelector('#scKrw').value)), buys };
+  const total = sc.krw + buys.reduce((s, x) => s + x[1], 0);
+  modal({ title: '새로 시작', ok: '새로 시작', body: `기존 기록을 모두 지우고<br><b>${date.replace(/-/g, '.')}</b>에 코인 ${buys.length}종을 매수한 <b>총 ${fmtK(total)} KRW</b> 포트폴리오로 새로 시작할까요?`,
+    onOk: () => { startScenario(sc).then(buildMeReset); } });
+}
+function renderMe() {
+  const p = portfolio(), pnl = p.total - state.initial;
+  const start = state.startTs || state.created;
+  $('#meSum').innerHTML = `<small style="color:var(--sub)">총 보유자산</small><div class="sumbig">${fmtK(p.total)}<small>KRW</small></div>
+    <div class="sumrow"><span>투자 원금</span><b>${fmtK(state.initial)} KRW</b></div>
+    <div class="sumrow"><span>총 손익</span><b class="${sgn(pnl)}">${fmtK(pnl)} KRW (${fmtRate(p.totalRate)})</b></div>
+    <div class="sumrow"><span>보유 KRW</span><b>${fmtK(state.krw)} KRW</b></div>
+    <div class="sumrow"><span>코인 평가금액</span><b>${fmtK(p.ev)} KRW</b></div>
+    <div class="sumrow"><span>실현손익(누적)</span><b class="${sgn(p.realized)}">${fmtK(p.realized)} KRW</b></div>
+    <div class="sumrow"><span>시작일</span><b>${fmtTime(start, true).slice(0, 10)} · ${Math.floor((Date.now() - start) / 86400000)}일째</b></div>
+    <div class="sumrow"><span>거래 횟수</span><b>${state.history.filter(x => x.type !== 'init').length}회</b></div>`;
+}
+let phoneReady = false;
+async function initPhone() {
+  phoneReady = true;
+  let url = location.origin + location.pathname;
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    try { const j = await getJSON('/api/lan'); if (j.urls && j.urls.length) url = j.urls[0]; } catch (e) {}
+  }
+  $('#appUrl').textContent = url;
+  if (window.qrcode) { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qr').innerHTML = q.createSvgTag(4, 2); }
+  else $('#qr').textContent = 'QR을 만들 수 없어요';
+}
+function backupObj() { return { app: 'mock-invest', v: 1, at: Date.now(), state, favs: [...favs], scenario: loadScenario() }; }
+function importBackup(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { toast('백업 데이터를 읽을 수 없습니다.'); return false; }
+  if (!o || !o.state || typeof o.state.krw !== 'number') { toast('올바른 백업 데이터가 아닙니다.'); return false; }
+  state = o.state; state.transfers = state.transfers || [];
+  favs = new Set(o.favs || []); localStorage.setItem(FKEY, JSON.stringify([...favs]));
+  if (o.scenario) localStorage.setItem(SCKEY, JSON.stringify(o.scenario));
+  save(); resetForm(); dirty.list = true; buildMeReset();
+  toast('백업을 복원했습니다.');
+}
+
+/* ---------- view / selection ---------- */
+const VIEW_TITLE = { ex: '거래소', coin: '코인정보', invest: '투자내역', transfer: '입출금', more: '더보기' };
+const GEAR = '<button data-view="more" aria-label="설정"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>';
+function renderMobileHeader() {
+  const m = mmap[selected];
+  if (view === 'coin' && m) {
+    $('#mtitle').innerHTML = `<span class="mcoin">${esc(m.ko)}<small>${sym(selected)}/KRW</small></span>`;
+    $('#mright').innerHTML = `<button class="hstar${favs.has(selected) ? ' on' : ''}" data-star="${selected}" aria-label="관심코인">★</button>`;
+  } else {
+    $('#mtitle').innerHTML = `<span class="pill">${VIEW_TITLE[view]}</span>`;
+    $('#mright').innerHTML = view === 'more' ? '' : GEAR;
+  }
+  $('#mback').classList.toggle('show', view !== 'ex');
+}
+function setView(v, push = true) {
+  if (v === 'coin' && !isMobile()) v = 'ex';
+  if (isMobile() && push && v !== view) {
+    if (view === 'ex') history.pushState({ v }, ''); else history.replaceState({ v }, '');
+  }
+  view = v;
+  const exLike = v === 'ex' || v === 'coin';
+  $('#vEx').hidden = !exLike; $('#vInvest').hidden = v !== 'invest'; $('#vTransfer').hidden = v !== 'transfer'; $('#vMore').hidden = v !== 'more';
+  $('#vEx').classList.toggle('m-coin', v === 'coin');
+  $$('.dnav a, .bnav a').forEach(a => a.classList.toggle('on', a.dataset.view === v || (a.dataset.view === 'ex' && v === 'coin' && !a.closest('.bnav'))));
+  if (v === 'coin' && $('#vEx').dataset.mt === 'chart') setTimeout(fitRecent, 60);
+  if (v === 'more') { if (!$('#rsTabs')) buildMeReset(); if (!phoneReady) initPhone(); }
+  renderMobileHeader();
+  Object.keys(dirty).forEach(k => dirty[k] = true);
+  lastSlow = 0;
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', () => { if (view !== 'ex') setView('ex', false); });
+$('#mback').addEventListener('click', () => { if (history.state && history.state.v) history.back(); else setView('ex', false); });
+mq.addEventListener('change', () => { if (!isMobile() && view === 'coin') setView('ex', false); dirty.list = dirty.ob = true; renderMobileHeader(); });
+
+function selectMarket(m, open) {
+  if (!mmap[m]) return;
+  const changed = m !== selected || !lastCandle;
+  selected = m; localStorage.setItem(SELKEY, m);
+  if (changed) {
+    ob = null; trades = []; lastCandle = null;
+    $('#ob').innerHTML = '<div class="empty">호가를 불러오는 중…</div>';
+    resetForm(); loadCandles(); loadDetailRest(); connectDetail();
+  }
+  Object.keys(dirty).forEach(k => dirty[k] = true);
+  if (open) setView(isMobile() ? 'coin' : 'ex');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const st = e.target.closest('[data-star]');
+  if (st) { e.stopPropagation(); const m = st.dataset.star; favs.has(m) ? favs.delete(m) : favs.add(m); localStorage.setItem(FKEY, JSON.stringify([...favs])); dirty.list = dirty.head = true; renderMobileHeader(); toast(favs.has(m) ? '관심코인에 추가했습니다.' : '관심코인에서 뺐습니다.'); return; }
+  const v = e.target.closest('[data-view]'); if (v) { setView(v.dataset.view); return; }
+  const c = e.target.closest('[data-cancel]'); if (c) { cancelOrder(+c.dataset.cancel); return; }
+  const g = e.target.closest('[data-goto]'); if (g) { selectMarket(g.dataset.goto, true); return; }
+  const r = e.target.closest('#mbody [data-m]'); if (r) selectMarket(r.dataset.m, true);
+});
+$('#mtabs').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (!b) return; listTab = b.dataset.lt; $$('#mtabs button').forEach(x => x.classList.toggle('on', x === b)); dirty.list = true; });
+$('#mhead').addEventListener('click', e => {
+  const s = e.target.closest('[data-sort]'); if (!s) return;
+  if (sortKey === s.dataset.sort) sortDir *= -1; else { sortKey = s.dataset.sort; sortDir = sortKey === 'name' ? 1 : -1; }
+  $$('#mhead [data-sort]').forEach(x => { x.classList.toggle('on', x === s); x.querySelector('i').textContent = x === s ? (sortDir < 0 ? '↓' : '↑') : '⇅'; });
+  dirty.list = true;
+});
+$('#search').addEventListener('input', e => { query = e.target.value; dirty.list = true; });
+$('#ctool').addEventListener('click', e => { const b = e.target.closest('[data-iv]'); if (!b) return; interval = b.dataset.iv; $$('#ctool button').forEach(x => x.classList.toggle('on', x === b)); loadCandles(); });
+$('#msub').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (!b) return; $('#vEx').dataset.mt = b.dataset.mt; $$('#msub button').forEach(x => x.classList.toggle('on', x === b)); dirty.ob = dirty.trades = true; if (b.dataset.mt === 'chart') setTimeout(fitRecent, 60); });
+$('#otabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-pt]'); if (!b) return;
+  panelTab = b.dataset.pt; $$('#otabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#oform').hidden = panelTab === 'mine'; $('#omine').hidden = panelTab !== 'mine';
+  if (panelTab !== 'mine' && panelTab !== side) { side = panelTab; resetForm(); }
+  dirty.form = dirty.mine = true;
+});
+$$('input[name=ot]').forEach(r => r.addEventListener('change', () => { otype = r.value; inQty.value = ''; inTotal.value = ''; dirty.form = true; }));
+inPrice.addEventListener('input', () => recalc('price'));
+inPrice.addEventListener('blur', () => { const p = num(inPrice.value); if (p) inPrice.value = fmtP(p); });
+inQty.addEventListener('input', () => recalc('qty'));
+inTotal.addEventListener('input', () => recalc('total'));
+inTotal.addEventListener('blur', () => { const v = num(inTotal.value); if (v && !inTotal.readOnly) inTotal.value = fmtK(v); });
+$$('[data-step]').forEach(b => b.addEventListener('click', () => stepPrice(+b.dataset.step)));
+$$('[data-pct]').forEach(b => b.addEventListener('click', () => applyPct(+b.dataset.pct)));
+$('#btnFormReset').addEventListener('click', resetForm);
+$('#btnOrder').addEventListener('click', submitOrder);
+$('#ob').addEventListener('click', e => {
+  const c = e.target.closest('[data-p]'); if (!c) return;
+  if (panelTab === 'mine') $('#otabs [data-pt=' + side + ']').click();
+  if (otype !== 'limit') { $('input[name=ot][value=limit]').checked = true; otype = 'limit'; dirty.form = true; }
+  setPriceInput(+c.dataset.p);
+  if (isMobile()) $('#msub [data-mt=order]').click();
+});
+$('#itabs').addEventListener('click', e => { const b = e.target.closest('[data-it]'); if (!b) return; investTab = b.dataset.it; $$('#itabs button').forEach(x => x.classList.toggle('on', x === b)); dirty.invest = true; lastSlow = 0; });
+
+// 입출금
+$('#trTabs').addEventListener('click', e => { const b = e.target.closest('[data-tr]'); if (!b) return; trMode = b.dataset.tr; $$('#trTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#trAmt').value = ''; renderTransfer(); });
+$('#trPresets').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  const v = b.dataset.add === 'max' ? Math.floor(availKrw()) : num($('#trAmt').value) + +b.dataset.add;
+  $('#trAmt').value = fmtK(v);
+});
+$('#trPresets').insertAdjacentHTML('beforeend', '<button data-add="max" hidden>전액</button>');
+$('#trAmt').addEventListener('blur', e => { const v = num(e.target.value); e.target.value = v ? fmtK(v) : ''; });
+$('#trGo').addEventListener('click', doTransfer);
+
+// 더보기
+$('#meReset').addEventListener('input', updScTotal);
+$('#meReset').addEventListener('focusout', e => { if (e.target.matches('.amt,#scKrw,#initIn')) { const v = num(e.target.value); e.target.value = v ? fmtK(v) : ''; } });
+$('#meReset').addEventListener('click', e => {
+  const t = e.target, root = $('#meReset');
+  if (t.matches('#rsTabs button')) { root.querySelectorAll('#rsTabs button').forEach(b => b.classList.toggle('on', b === t)); root.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t.dataset.mode); }
+  else if (t.matches('.del')) { t.closest('.scr').remove(); updScTotal(); }
+  else if (t.id === 'scAdd') { root.querySelector('#scRows').insertAdjacentHTML('beforeend', scRowHtml()); }
+  else if (t.id === 'scDefault') { e.preventDefault(); localStorage.removeItem(SCKEY); buildMeReset(); }
+  else if (t.dataset.v) root.querySelector('#initIn').value = fmtK(+t.dataset.v);
+  else if (t.id === 'rsGo') doReset();
+});
+$('#cpUrl').addEventListener('click', () => copyText($('#appUrl').textContent));
+let installPrompt;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; $('#btnInstall').hidden = false; });
+$('#btnInstall').addEventListener('click', async () => { if (!installPrompt) return; installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; $('#btnInstall').hidden = true; });
+$('#bkFile').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(backupObj())], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `모의투자-백업-${TODAY()}.json`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#bkCopy').addEventListener('click', () => copyText(JSON.stringify(backupObj())));
+$('#bkLoad').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const text = await f.text();
+  modal({ title: '백업 불러오기', ok: '복원', body: `<b>${esc(f.name)}</b><br>지금 기기의 기록을 이 백업으로 바꿀까요?`, onOk: () => importBackup(text) });
+});
+$('#bkPaste').addEventListener('click', () => {
+  modal({ title: '백업 코드 붙여넣기', ok: '복원', body: '다른 기기에서 복사한 백업 코드를 붙여넣으세요. 지금 기기의 기록이 바뀝니다.<textarea id="bkText"></textarea>',
+    onOk: m => importBackup(m.querySelector('#bkText').value) });
+});
+
+/* ---------- loop ---------- */
+let lastSlow = 0, lastList = 0;
+function loop() {
+  const now = Date.now();
+  if (view === 'ex' || view === 'coin') {
+    const listVisible = !isMobile() || view === 'ex';
+    if (dirty.list && listVisible && now - lastList > (isMobile() ? 600 : 250)) { dirty.list = false; lastList = now; renderList(); }
+    if (dirty.head) { dirty.head = false; renderHead(); }
+    if (dirty.ob) { dirty.ob = false; renderOB(); }
+    if (dirty.trades) { dirty.trades = false; renderTrades(); }
+    if (dirty.form) { dirty.form = false; renderForm(); }
+    if (dirty.mine && panelTab === 'mine') { dirty.mine = false; renderMine(); }
+  }
+  if (now - lastSlow > 1000) {
+    lastSlow = now; renderHeaderSum();
+    if (view === 'ex' && isMobile()) renderMobileSum();
+    if (view === 'invest' && dirty.invest) { dirty.invest = false; renderInvest(); }
+    if (view === 'transfer' && dirty.page) { dirty.page = false; renderTransfer(); }
+    if (view === 'more') renderMe();
+    dirty.form = true;
+  }
+}
+
+async function init() {
+  setView('ex', false);
+  if (!window.LightweightCharts) { $('#banner').hidden = false; $('#banner').textContent = '차트 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'; return; }
+  initChart();
+  try { await loadMarkets(); }
+  catch (e) {
+    $('#banner').hidden = false;
+    $('#banner').textContent = '업비트 시세 API에 연결하지 못했습니다. 인터넷 연결을 확인하고 새로고침 해주세요.';
+    return;
+  }
+  if (!mmap[selected]) selected = 'KRW-BTC';
+  connectTicker();
+  selectMarket(selected, false);
+  setInterval(loop, 200);
+  if (freshStart) startScenario(loadScenario());
+}
+init();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
