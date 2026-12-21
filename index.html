@@ -71,6 +71,8 @@ main{max-width:1400px;margin:10px auto;padding:0 10px}
 .ctool button.on{color:var(--navy);font-weight:700;background:#eef2fb}
 .ctool .sep{width:1px;height:14px;background:var(--line);margin:0 6px;flex:none}
 #chart{height:420px;position:relative}
+[data-mc="chart"]{position:relative}
+.cmsg{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);border:1px solid var(--line);padding:10px 16px;font-size:13px;color:var(--sub);z-index:5;pointer-events:none;white-space:nowrap}
 
 .brow{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:10px;align-items:start}
 .ctitle{height:44px;display:flex;align-items:center;padding:0 16px;font-size:14px;font-weight:700;border-bottom:1px solid var(--line)}
@@ -437,6 +439,7 @@ main{max-width:1400px;margin:10px auto;padding:0 10px}
           <button data-iv="D">일</button><button data-iv="W">주</button><button data-iv="M">월</button>
         </div>
         <div id="chart"></div>
+        <div class="cmsg" id="cmsg" hidden></div>
       </div>
 
       <div class="brow">
@@ -674,59 +677,75 @@ function copyText(t) {
 }
 
 /* ---------- data loading ---------- */
-// 업비트 요청 한도(429)에 걸리면 잠시 기다렸다가 다시 시도
-async function getJSON(url, tries = 5) {
-  for (let i = 0; ; i++) {
-    let r;
-    try { r = await fetch(url); } catch (e) { if (i >= tries - 1) throw e; await new Promise(res => setTimeout(res, 800 * (i + 1))); continue; }
-    if (r.ok) return r.json();
-    if ((r.status === 429 || r.status >= 500) && i < tries - 1) { await new Promise(res => setTimeout(res, 700 * (i + 1))); continue; }
-    throw new Error(r.status);
-  }
+// 업비트는 다른 웹사이트(Origin)에서 오는 REST 요청을 10초에 1번으로 제한해요.
+// 그래서 요청은 한 줄로 세워 간격을 두고 보내고, 실시간 시세는 웹소켓으로만 받아요.
+const LIMITED = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const GAP = LIMITED ? 10300 : 110;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let lastReq = 0, reqChain = Promise.resolve();
+function getJSON(url, { tries = 4, stale } = {}) {
+  const run = reqChain.then(async () => {
+    for (let i = 0; ; i++) {
+      if (stale && stale()) throw new Error('stale');
+      const wait = lastReq + GAP - Date.now(); if (wait > 0) await sleep(wait);
+      if (stale && stale()) throw new Error('stale');
+      lastReq = Date.now();
+      let r;
+      try { r = await fetch(url); } catch (e) { if (i >= tries - 1) throw e; await sleep(1500); continue; }
+      if (r.ok) return r.json();
+      if ((r.status === 429 || r.status >= 500) && i < tries - 1) { if (!LIMITED) await sleep(700 * (i + 1)); continue; }
+      throw new Error(r.status);
+    }
+  });
+  reqChain = run.catch(() => {});
+  return run;
 }
 
+const MKEY = 'mockcoin_markets_v1';
 async function loadMarkets() {
-  const all = await getJSON(API + '/market/all?isDetails=true');
-  markets = all.filter(m => m.market.startsWith('KRW-')).map(m => ({
-    market: m.market, ko: m.korean_name, en: m.english_name, cho: chosung(m.korean_name),
-    warn: m.market_warning === 'CAUTION' || !!(m.market_event && m.market_event.warning)
-  }));
+  let cache = null, all = null;
+  try { cache = JSON.parse(localStorage.getItem(MKEY)); } catch (e) {}
+  if (cache && Date.now() - cache.at < 6 * 3600e3) all = cache.data;
+  if (!all) {
+    try {
+      const raw = await getJSON(API + '/market/all?isDetails=true');
+      all = raw.filter(m => m.market.startsWith('KRW-')).map(m => ({ market: m.market, ko: m.korean_name, en: m.english_name,
+        warn: m.market_warning === 'CAUTION' || !!(m.market_event && m.market_event.warning) }));
+      try { localStorage.setItem(MKEY, JSON.stringify({ at: Date.now(), data: all })); } catch (e) {}
+    } catch (e) { if (cache) all = cache.data; else throw e; }
+  }
+  markets = all.map(m => ({ ...m, cho: chosung(m.ko) }));
   markets.forEach(m => mmap[m.market] = m);
-  const arr = await getJSON(API + '/ticker/all?quote_currencies=KRW');
-  arr.forEach(t => { if (mmap[t.market]) tickers[t.market] = normT(t); });
+  if (!LIMITED) {
+    try { (await getJSON(API + '/ticker/all?quote_currencies=KRW')).forEach(t => { if (mmap[t.market]) tickers[t.market] = normT(t); }); } catch (e) {}
+  }
   dirty.list = true;
 }
 
 async function loadDetailRest() {
+  if (LIMITED) return; // 호가·체결은 웹소켓이 바로 보내줘요
   const m = selected;
   try {
-    const [obs, tk] = await Promise.all([getJSON(API + '/orderbook?markets=' + m), getJSON(API + '/trades/ticks?market=' + m + '&count=50')]);
+    const tk = await getJSON(API + '/trades/ticks?market=' + m + '&count=50');
     if (m !== selected) return;
-    if (!ob) ob = obs[0];
     if (!trades.length) trades = tk.map(t => ({ price: t.trade_price, vol: t.trade_volume, ab: t.ask_bid, ts: t.timestamp }));
     dirty.ob = dirty.trades = true;
   } catch (e) {}
 }
 
-/* ---------- websockets ---------- */
+/* ---------- websocket (연결 1개로 시세·호가·체결 모두) ---------- */
 function parseMsg(e) { try { return JSON.parse(typeof e.data === 'string' ? e.data : dec.decode(e.data)); } catch (_) { return null; } }
-
-let tws;
-function connectTicker() {
-  const ws = new WebSocket(WS_URL); ws.binaryType = 'arraybuffer'; tws = ws;
-  ws.onopen = () => ws.send(JSON.stringify([{ ticket: 'mock-t-' + Date.now() }, { type: 'ticker', codes: markets.map(m => m.market) }]));
-  ws.onmessage = e => { const d = parseMsg(e); if (d && d.type === 'ticker') onTicker(d); };
-  ws.onclose = () => { if (tws === ws) setTimeout(connectTicker, 2000); };
-  ws.onerror = () => ws.close();
-}
-let dws;
-function connectDetail() {
-  if (dws) { const old = dws; dws = null; old.onclose = null; try { old.close(); } catch (_) {} }
-  const m = selected;
-  const ws = new WebSocket(WS_URL); ws.binaryType = 'arraybuffer'; dws = ws;
-  ws.onopen = () => ws.send(JSON.stringify([{ ticket: 'mock-d-' + Date.now() }, { type: 'orderbook', codes: [m] }, { type: 'trade', codes: [m] }]));
-  ws.onmessage = e => {
-    const d = parseMsg(e); if (!d || d.code !== selected) return;
+let ws, wsRetry = 0;
+const subMsg = () => JSON.stringify([{ ticket: 'mock-' + Date.now() }, { type: 'ticker', codes: markets.map(m => m.market) },
+  { type: 'orderbook', codes: [selected] }, { type: 'trade', codes: [selected] }]);
+function connectWS() {
+  if (ws) { const o = ws; ws = null; o.onclose = null; try { o.close(); } catch (_) {} }
+  const so = new WebSocket(WS_URL); so.binaryType = 'arraybuffer'; ws = so;
+  so.onopen = () => { wsRetry = 0; so.send(subMsg()); };
+  so.onmessage = e => {
+    const d = parseMsg(e); if (!d) return;
+    if (d.type === 'ticker') return onTicker(d);
+    if (d.code !== selected) return;
     if (d.type === 'orderbook') { ob = d; dirty.ob = true; }
     else if (d.type === 'trade') {
       trades.unshift({ price: d.trade_price, vol: d.trade_volume, ab: d.ask_bid, ts: d.trade_timestamp });
@@ -735,15 +754,14 @@ function connectDetail() {
       liveCandle(d.trade_price, d.trade_volume, d.trade_timestamp);
     }
   };
-  ws.onclose = () => { if (dws === ws) setTimeout(() => { if (dws === ws) connectDetail(); }, 2000); };
-  ws.onerror = () => ws.close();
+  so.onclose = () => { if (ws === so) setTimeout(() => { if (ws === so) connectWS(); }, Math.min(15000, 2000 * (++wsRetry))); };
+  so.onerror = () => so.close();
 }
-setInterval(() => { [tws, dws].forEach(w => { if (w && w.readyState === 1) w.send('PING'); }); }, 60000);
+function resubscribe() { if (ws && ws.readyState === 1) ws.send(subMsg()); }
+setInterval(() => { if (ws && ws.readyState === 1) ws.send('PING'); }, 60000);
 // 휴대폰에서 앱을 다시 열면 끊긴 연결을 바로 복구
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !markets.length) return;
-  if (!tws || tws.readyState > 1) connectTicker();
-  if (!dws || dws.readyState > 1) connectDetail();
+  if (document.visibilityState === 'visible' && markets.length && (!ws || ws.readyState > 1)) connectWS();
 });
 
 function onTicker(d) {
@@ -780,20 +798,34 @@ function fitRecent() {
 }
 const kstSec = s => Date.parse(s + 'Z') / 1000;
 const volColor = c => c.close >= c.open ? 'rgba(200,74,49,.45)' : 'rgba(18,97,196,.45)';
+const candleCache = {};
+function setChartMsg(t) { const el = $('#cmsg'); el.textContent = t; el.hidden = !t; }
+function drawCandles(rows, m) {
+  const t = tickSize(tickers[m]?.price || rows.at(-1)?.close || 1);
+  candleSeries.applyOptions({ priceFormat: { type: 'price', precision: decOf(t), minMove: t } });
+  candleSeries.setData(rows.map(r => ({ time: r.time, open: r.open, high: r.high, low: r.low, close: r.close })));
+  volSeries.setData(rows.map(r => ({ time: r.time, value: r.vol, color: volColor(r) })));
+  lastCandle = rows.length ? { ...rows.at(-1) } : null;
+  rowCount = rows.length; fitRecent();
+}
 async function loadCandles() {
-  const m = selected, iv = interval, req = ++candleReq;
+  const m = selected, iv = interval, req = ++candleReq, key = m + '|' + iv;
   const path = iv === 'D' ? '/candles/days' : iv === 'W' ? '/candles/weeks' : iv === 'M' ? '/candles/months' : '/candles/minutes/' + iv;
+  const cached = candleCache[key];
+  if (cached) drawCandles(cached.rows, m);
+  else { candleSeries.setData([]); volSeries.setData([]); lastCandle = null; }
+  if (cached && Date.now() - cached.at < (LIMITED ? 120000 : 15000)) { setChartMsg(''); return; }
+  setChartMsg(cached ? '' : '차트 불러오는 중…');
   try {
-    const data = await getJSON(API + path + '?market=' + m + '&count=200');
-    if (req !== candleReq) return;
+    const data = await getJSON(API + path + '?market=' + m + '&count=200', { stale: () => req !== candleReq });
     const rows = data.reverse().map(c => ({ time: kstSec(c.candle_date_time_kst), open: c.opening_price, high: c.high_price, low: c.low_price, close: c.trade_price, vol: c.candle_acc_trade_volume }));
-    const t = tickSize(tickers[m]?.price || rows.at(-1)?.close || 1);
-    candleSeries.applyOptions({ priceFormat: { type: 'price', precision: decOf(t), minMove: t } });
-    candleSeries.setData(rows.map(r => ({ time: r.time, open: r.open, high: r.high, low: r.low, close: r.close })));
-    volSeries.setData(rows.map(r => ({ time: r.time, value: r.vol, color: volColor(r) })));
-    lastCandle = rows.length ? { ...rows.at(-1) } : null;
-    rowCount = rows.length; fitRecent();
-  } catch (e) { toast('차트 데이터를 불러오지 못했습니다.'); }
+    candleCache[key] = { at: Date.now(), rows };
+    if (req !== candleReq) return;
+    drawCandles(rows, m); setChartMsg('');
+  } catch (e) {
+    if (e.message === 'stale' || req !== candleReq) return;
+    setChartMsg(cached ? '' : '차트를 불러오지 못했어요. 잠시 후 다시 눌러주세요.');
+  }
 }
 function liveCandle(p, v, ts) {
   if (!lastCandle) return;
@@ -1152,23 +1184,39 @@ const DEFAULT_SCENARIO = { date: '2025-01-01', krw: 1000000000, buys: [
   ['USDT', 100000000], ['SOL', 100000000], ['SUI', 100000000], ['HBAR', 100000000]] };
 const loadScenario = () => { try { return JSON.parse(localStorage.getItem(SCKEY)) || DEFAULT_SCENARIO; } catch (e) { return DEFAULT_SCENARIO; } };
 
+// 과거 시가는 바뀌지 않으니 한 번 받으면 저장해 둬요 (업비트 요청 제한 때문에 코인당 약 10초 걸림)
+const PKEY = 'mockcoin_prices_v1';
+const SEED_PRICES = {
+  '2025-01-01': { XRP: 3104, XLM: 497, BTC: 139394000, ETH: 4981000, DOGE: 470.8, USDT: 1491, SOL: 282350, SUI: 6145, HBAR: 401.9 },
+  '2026-01-01': { XRP: 2692, XLM: 295, BTC: 128000000, ETH: 4335000, DOGE: 172, USDT: 1460, SOL: 182000, SUI: 2051, HBAR: 156 }
+};
+const priceCache = () => { try { return JSON.parse(localStorage.getItem(PKEY)) || {}; } catch (e) { return {}; } };
 async function buildScenarioState(sc) {
   const [y, mo, d] = sc.date.split('-').map(Number);
   const to = new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10) + 'T00:00:00+09:00';
   const ts = Date.parse(sc.date + 'T09:00:00+09:00');
   const s = defaultState(0); let invested = 0;
+  const pc = priceCache();
+  const getP = sy => pc[sc.date + '|' + sy] ?? SEED_PRICES[sc.date]?.[sy];
+  const missing = sc.buys.filter(([sy]) => getP(sy.toUpperCase()) == null).length;
+  let done = 0;
   for (const [symb, amt] of sc.buys) {
-    const m = 'KRW-' + symb.toUpperCase();
+    const sy = symb.toUpperCase(), m = 'KRW-' + sy;
     if (!mmap[m]) throw new Error(`${symb}: 업비트 원화마켓에 없는 코인입니다.`);
-    const arr = await getJSON(`${API}/candles/days?market=${m}&count=1&to=${encodeURIComponent(to)}`);
-    const c = arr[0];
-    if (!c || !c.candle_date_time_kst.startsWith(sc.date)) throw new Error(`${mmap[m].ko}(${symb}): ${sc.date} 시세가 없습니다. (상장 전일 수 있어요)`);
-    const price = c.opening_price, qty = Math.floor(amt / price * 1e8) / 1e8;
+    let price = getP(sy);
+    if (price == null) {
+      toast(`${sc.date.replace(/-/g, '.')} 시세 불러오는 중 (${++done}/${missing})${LIMITED ? ' · 코인당 약 10초' : ''}`);
+      const arr = await getJSON(`${API}/candles/days?market=${m}&count=1&to=${encodeURIComponent(to)}`);
+      const c = arr[0];
+      if (!c || !c.candle_date_time_kst.startsWith(sc.date)) throw new Error(`${mmap[m].ko}(${sy}): ${sc.date} 시세가 없습니다. (상장 전일 수 있어요)`);
+      price = c.opening_price; pc[sc.date + '|' + sy] = price;
+      try { localStorage.setItem(PKEY, JSON.stringify(pc)); } catch (e) {}
+    }
+    const qty = Math.floor(amt / price * 1e8) / 1e8;
     const h = s.holdings[m] || (s.holdings[m] = { qty: 0, locked: 0, avg: 0 });
     h.avg = (h.avg * h.qty + price * qty) / (h.qty + qty); h.qty = +(h.qty + qty).toFixed(8);
     s.history.push({ id: s.seq++, ts, market: m, side: 'bid', type: 'init', price, qty, total: price * qty, fee: 0, pnl: null });
     invested += amt;
-    await new Promise(r => setTimeout(r, 130));
   }
   s.history.reverse();
   s.krw = sc.krw; s.initial = sc.krw + invested; s.startTs = ts;
@@ -1317,7 +1365,7 @@ function selectMarket(m, open) {
   if (changed) {
     ob = null; trades = []; lastCandle = null;
     $('#ob').innerHTML = '<div class="empty">호가를 불러오는 중…</div>';
-    resetForm(); loadCandles(); loadDetailRest(); connectDetail();
+    resetForm(); loadCandles(); loadDetailRest(); resubscribe();
   }
   Object.keys(dirty).forEach(k => dirty[k] = true);
   if (open) setView(isMobile() ? 'coin' : 'ex');
@@ -1445,7 +1493,7 @@ async function init() {
     return;
   }
   if (!mmap[selected]) selected = 'KRW-BTC';
-  connectTicker();
+  connectWS();
   selectMarket(selected, false);
   setInterval(loop, 200);
   if (freshStart) startScenario(loadScenario());
