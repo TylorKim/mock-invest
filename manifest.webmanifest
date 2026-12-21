@@ -1,6 +1,6 @@
 {
-  "name": "모의투자",
-  "short_name": "모의투자",
+  "name": "Investing",
+  "short_name": "Investing",
   "description": "실시간 시세로 연습하는 코인 모의투자",
   "lang": "ko",
   "start_url": "./",
